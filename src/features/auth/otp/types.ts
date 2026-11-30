@@ -19,4 +19,9 @@ export type OtpFlowContext = {
   codeDispatchConfirmed: boolean;
   /** ISO deadline for resend cooldown when API provides one. */
   resendAvailableAt?: string;
+  /**
+   * Local log-mailer only. The server cannot deliver email, so it returns the code.
+   * Never set this from a production response.
+   */
+  devOtp?: string;
 };

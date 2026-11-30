@@ -49,6 +49,7 @@ export function useDebouncedValue<T>(value: T, delay = SEARCH_DEBOUNCE_MS): T {
 type DirectoryPage = {
   experts: ApiExpert[];
   categories: ApiExpertCategory[];
+  homepageCategories: ApiExpertCategory[];
   experienceBuckets: Record<string, string>;
   meta: ApiExpertsMeta | null;
 };
@@ -71,6 +72,7 @@ export function useExpertsDirectory(query: string, category: string) {
       return {
         experts: result.experts,
         categories: result.categories,
+        homepageCategories: result.homepageCategories,
         experienceBuckets: result.experienceBuckets,
         meta: result.meta,
       };
@@ -81,6 +83,7 @@ export function useExpertsDirectory(query: string, category: string) {
     enabled: EXPERTS_LIVE,
     placeholderData: keepPreviousData,
     staleTime: 60_000,
+    refetchOnMount: 'always',
   });
 }
 

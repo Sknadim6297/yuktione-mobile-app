@@ -1,8 +1,24 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 
 import { FormInput, PrimaryButton, SecondaryButton } from '@/components/brand';
+import { OfflineBanner } from '@/components/common/OfflineBanner';
+import {
+  formatStamp,
+  newCompletionKey,
+  useAccountScope,
+} from '@/features/customer/myspace/accountData';
 import { CustomerPage } from '@/features/customer/ui';
 import {
   ACTIVITIES,
@@ -13,15 +29,25 @@ import {
   SEX_OPTIONS,
   type BmiResult,
   type RawBmiInput,
+  type Sex,
 } from '@/features/tools/bmiBmr';
 import {
   AccessNote,
   backToTools,
-  openToolOnWebsite,
   ToolHeroCard,
 } from '@/features/tools/ToolDetailParts';
 import type { ApiTool } from '@/services/api/catalog';
-import { brand, customerFonts } from '@/theme';
+import {
+  deleteBmiCalculation,
+  fetchBmiHistory,
+  saveBmiCalculation,
+  type BmiCalculationSummary,
+} from '@/services/api/bmiBmr';
+import { FadeInView } from '@/components/motion';
+import { brand, customerFonts, toolPalette } from '@/theme';
+
+/** Website Task 58 — new calculations accept Male/Female only. */
+const FORM_SEX_OPTIONS = SEX_OPTIONS.filter((option) => option.key === 'female' || option.key === 'male');
 
 const EMPTY: RawBmiInput = {
   age: '',
@@ -37,12 +63,63 @@ const EMPTY: RawBmiInput = {
   excluded: false,
 };
 
+function toApiPayload(input: RawBmiInput, completionKey: string, editId?: number) {
+  return {
+    completion_key: completionKey,
+    age: input.age,
+    height_unit: input.heightUnit,
+    weight_unit: input.weightUnit,
+    sex: input.sex,
+    activity: input.activity,
+    excluded_population: input.excluded,
+    height_cm: input.heightCm || undefined,
+    height_ft: input.heightFt || undefined,
+    height_in: input.heightIn || undefined,
+    weight_kg: input.weightKg || undefined,
+    weight_lb: input.weightLb || undefined,
+    edit_calculation_id: editId,
+  };
+}
+
 /** BMI, BMR & TDEE Calculator — same inputs, validation and maths as website tools/bmi-bmr. */
 export function BmiBmrScreen({ tool }: { tool: ApiTool }) {
+  const account = useAccountScope();
+  const queryClient = useQueryClient();
   const [input, setInput] = useState<RawBmiInput>(EMPTY);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<BmiResult | null>(null);
+  const [completionKey, setCompletionKey] = useState(newCompletionKey);
+  const [editId, setEditId] = useState<number | undefined>();
+  const [savedId, setSavedId] = useState<number | null>(null);
+  const [view, setView] = useState<'form' | 'history'>('form');
   const scrollRef = useRef<ScrollViewInstance>(null);
+
+  const historyQuery = useQuery({
+    queryKey: ['v1', 'my', account.userId, 'bmi-history'],
+    queryFn: () => fetchBmiHistory(1),
+    enabled: account.enabled && view === 'history',
+  });
+
+  const saveMutation = useMutation({
+    mutationFn: () => saveBmiCalculation(toApiPayload(input, completionKey, editId)),
+    networkMode: 'always',
+    onSuccess: async (data) => {
+      setSavedId(data.calculation.id);
+      setEditId(data.calculation.id);
+      setError(null);
+      await queryClient.invalidateQueries({ queryKey: ['v1', 'my', account.userId, 'bmi-history'] });
+    },
+    onError: (caught: Error) => {
+      setError(caught.message || 'Could not save. You can retry safely.');
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => deleteBmiCalculation(id),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['v1', 'my', account.userId, 'bmi-history'] });
+    },
+  });
 
   const update = <K extends keyof RawBmiInput>(key: K, value: RawBmiInput[K]) => {
     setInput((current) => ({ ...current, [key]: value }));
@@ -53,6 +130,10 @@ export function BmiBmrScreen({ tool }: { tool: ApiTool }) {
     try {
       setResult(calculateBmiBmr(input));
       setError(null);
+      if (!editId) {
+        setCompletionKey(newCompletionKey());
+        setSavedId(null);
+      }
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
     } catch (caught) {
       setResult(null);
@@ -60,18 +141,75 @@ export function BmiBmrScreen({ tool }: { tool: ApiTool }) {
     }
   };
 
+  const loadForEdit = (row: BmiCalculationSummary) => {
+    setInput({
+      ...EMPTY,
+      age: String(row.age),
+      sex: (row.sex === 'female' || row.sex === 'male' ? row.sex : '') as Sex | '',
+      activity: (ACTIVITIES.some((item) => item.key === row.activity) ? row.activity : '') as RawBmiInput['activity'],
+      heightUnit: 'cm',
+      weightUnit: 'kg',
+      heightCm: String(row.height_cm),
+      weightKg: String(row.weight_kg),
+      excluded: row.excluded_population,
+    });
+    setEditId(row.id);
+    setSavedId(row.id);
+    setCompletionKey(newCompletionKey());
+    setResult(null);
+    setView('form');
+    setError(null);
+  };
+
+  const confirmDelete = (row: BmiCalculationSummary) => {
+    Alert.alert('Delete calculation?', 'This removes the saved record from your YuktiOne account.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => void deleteMutation.mutateAsync(row.id),
+      },
+    ]);
+  };
+
   return (
     <CustomerPage onBack={backToTools} scrollRef={scrollRef} dismissKeyboardOnDrag>
       <ToolHeroCard tool={tool} />
       <AccessNote slug={tool.slug} />
 
+      <View style={styles.actions}>
+        <SecondaryButton
+          label={view === 'form' ? 'History' : 'Calculator'}
+          icon={view === 'form' ? 'time-outline' : 'calculator-outline'}
+          onPress={() => setView(view === 'form' ? 'history' : 'form')}
+          compact
+        />
+      </View>
+
+      {view === 'history' ? (
+        <HistoryPanel
+          enabled={account.enabled}
+          loading={historyQuery.isLoading}
+          error={historyQuery.error}
+          rows={historyQuery.data?.calculations ?? []}
+          onRetry={() => void historyQuery.refetch()}
+          onEdit={loadForEdit}
+          onDelete={confirmDelete}
+          onSignIn={() => router.push('/auth')}
+        />
+      ) : null}
+
+      {view === 'form' ? (
       <View style={styles.form}>
         <Text style={styles.formTitle}>BMI, BMR &amp; TDEE Calculator</Text>
         <Text style={styles.formLead}>Educational screening estimates from your measurements—not medical advice.</Text>
+        {editId ? (
+          <Text style={styles.small}>Editing saved calculation #{editId}. Recalculate, then save to update.</Text>
+        ) : null}
 
         <Field label="Gender" hint="Used only for Mifflin–St Jeor BMR.">
           <Segmented
-            options={SEX_OPTIONS.map((option) => ({ id: option.key, label: option.label }))}
+            options={FORM_SEX_OPTIONS.map((option) => ({ id: option.key, label: option.label }))}
             value={input.sex}
             onChange={(value) => update('sex', value)}
           />
@@ -199,25 +337,148 @@ export function BmiBmrScreen({ tool }: { tool: ApiTool }) {
         </Pressable>
 
         {error ? (
-          <View style={styles.error} accessibilityLiveRegion="assertive">
-            <Ionicons name="alert-circle" size={18} color={brand.magenta} />
-            <Text style={styles.errorText}>{error}</Text>
-          </View>
+          <OfflineBanner
+            message={error}
+            onRetry={() => {
+              if (result && account.enabled && !savedId) void saveMutation.mutateAsync();
+              else calculate();
+            }}
+          />
         ) : null}
 
         <PrimaryButton label="Calculate" onPress={calculate} />
       </View>
+      ) : null}
 
-      {result ? <Results result={result} tool={tool} onReset={() => setResult(null)} /> : null}
+      {view === 'form' && result ? (
+        <FadeInView>
+          <Results
+            result={result}
+            accountEnabled={account.enabled}
+            saving={saveMutation.isPending}
+            savedId={savedId}
+            onReset={() => {
+              setResult(null);
+              setSavedId(null);
+              setEditId(undefined);
+              setCompletionKey(newCompletionKey());
+            }}
+            onSave={() => {
+              if (!account.enabled) {
+                router.push('/auth');
+                return;
+              }
+              void saveMutation.mutateAsync();
+            }}
+            onHistory={() => setView('history')}
+          />
+        </FadeInView>
+      ) : null}
     </CustomerPage>
   );
 }
 
-function Results({ result, tool, onReset }: { result: BmiResult; tool: ApiTool; onReset: () => void }) {
+function HistoryPanel({
+  enabled,
+  loading,
+  error,
+  rows,
+  onRetry,
+  onEdit,
+  onDelete,
+  onSignIn,
+}: {
+  enabled: boolean;
+  loading: boolean;
+  error: Error | null;
+  rows: BmiCalculationSummary[];
+  onRetry: () => void;
+  onEdit: (row: BmiCalculationSummary) => void;
+  onDelete: (row: BmiCalculationSummary) => void;
+  onSignIn: () => void;
+}) {
+  if (!enabled) {
+    return (
+      <View style={styles.form}>
+        <Text style={styles.formTitle}>Saved history</Text>
+        <Text style={styles.formLead}>Sign in to save calculations and see the same history as the website.</Text>
+        <PrimaryButton label="Sign in" onPress={onSignIn} />
+      </View>
+    );
+  }
+  if (loading) {
+    return (
+      <View style={styles.form}>
+        <ActivityIndicator color={brand.plum} />
+      </View>
+    );
+  }
+  if (error) {
+    return (
+      <View style={styles.form}>
+        <Text style={styles.errorText}>{error.message || 'Could not load history.'}</Text>
+        <SecondaryButton label="Retry" icon="refresh" onPress={onRetry} compact />
+      </View>
+    );
+  }
+  if (!rows.length) {
+    return (
+      <View style={styles.form}>
+        <Text style={styles.formTitle}>Saved history</Text>
+        <Text style={styles.formLead}>No saved BMI/BMR calculations yet.</Text>
+      </View>
+    );
+  }
   return (
-    <View style={styles.results} accessibilityLiveRegion="polite">
-      <Text style={styles.formTitle}>Your results</Text>
-      <Text style={styles.formLead}>Estimates only · {FORMULA_VERSION}</Text>
+    <View style={styles.form}>
+      <Text style={styles.formTitle}>Saved history</Text>
+      <Text style={styles.formLead}>Same records as My BMI/BMR History on the website · Asia/Kolkata</Text>
+      {rows.map((row) => (
+        <View key={row.id} style={styles.historyRow}>
+          <View style={styles.flex}>
+            <Text style={styles.activityLabel}>
+              BMI {row.bmi_display.toFixed(1)}
+              {row.bmi_category_label ? ` · ${row.bmi_category_label}` : ''}
+            </Text>
+            <Text style={styles.small}>
+              {formatStamp(row.calculated_at)} · BMR {row.bmr_kcal ?? '—'} · TDEE {row.tdee_kcal ?? '—'}
+            </Text>
+          </View>
+          <Pressable accessibilityRole="button" onPress={() => onEdit(row)} hitSlop={8}>
+            <Ionicons name="create-outline" size={20} color={brand.plum} />
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => onDelete(row)} hitSlop={8}>
+            <Ionicons name="trash-outline" size={20} color={brand.magenta} />
+          </Pressable>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function Results({
+  result,
+  accountEnabled,
+  saving,
+  savedId,
+  onReset,
+  onSave,
+  onHistory,
+}: {
+  result: BmiResult;
+  accountEnabled: boolean;
+  saving: boolean;
+  savedId: number | null;
+  onReset: () => void;
+  onSave: () => void;
+  onHistory: () => void;
+}) {
+  return (
+    <View style={[styles.results, styles.resultsMint]} accessibilityLiveRegion="polite">
+      <View style={styles.resultsHero}>
+        <Text style={styles.formTitle}>Your results</Text>
+        <Text style={styles.formLead}>Estimates only · {FORMULA_VERSION}</Text>
+      </View>
 
       <Metric
         label="BMI"
@@ -283,16 +544,32 @@ function Results({ result, tool, onReset }: { result: BmiResult; tool: ApiTool; 
         ))}
       </View>
 
-      <View style={styles.saveNote}>
-        <Ionicons name="bookmark-outline" size={18} color={brand.plum} />
-        <Text style={styles.saveText}>
-          Saving to history is not available in the app yet. On the YuktiOne website, signed-in members can save
-          results and view their history.
-        </Text>
-      </View>
+      {savedId ? (
+        <View style={styles.saveNote}>
+          <Ionicons name="checkmark-circle" size={18} color={brand.plum} />
+          <Text style={styles.saveText}>Saved to your YuktiOne account (#{savedId}). Visible on website history too.</Text>
+        </View>
+      ) : (
+        <View style={styles.saveNote}>
+          <Ionicons name="bookmark-outline" size={18} color={brand.plum} />
+          <Text style={styles.saveText}>
+            {accountEnabled
+              ? 'Save to store this calculation in the same history as the website.'
+              : 'Guests can calculate freely. Sign in to save results to your account history.'}
+          </Text>
+        </View>
+      )}
       <View style={styles.actions}>
         <SecondaryButton label="Recalculate" icon="refresh" onPress={onReset} compact />
-        <SecondaryButton label="History on website" icon="open-outline" onPress={() => void openToolOnWebsite(tool)} compact />
+        <PrimaryButton
+          label={saving ? 'Saving…' : savedId ? 'Saved' : accountEnabled ? 'Save to history' : 'Sign in to save'}
+          onPress={onSave}
+          disabled={saving || Boolean(savedId)}
+          compact
+        />
+        {accountEnabled ? (
+          <SecondaryButton label="View history" icon="time-outline" onPress={onHistory} compact />
+        ) : null}
       </View>
     </View>
   );
@@ -462,8 +739,27 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: brand.divider,
   },
-  metric: { gap: 4, padding: 14, borderRadius: 16, backgroundColor: brand.pearl, borderWidth: 1, borderColor: brand.divider },
-  metricLabel: { fontFamily: customerFonts.bold, fontSize: 12, letterSpacing: 0.6, color: brand.plum },
+  resultsMint: { borderColor: toolPalette.mintDeep },
+  resultsHero: {
+    padding: 12,
+    marginHorizontal: -6,
+    marginTop: -6,
+    marginBottom: 4,
+    borderRadius: 16,
+    backgroundColor: toolPalette.mint,
+    borderWidth: 1,
+    borderColor: toolPalette.mintDeep,
+    gap: 4,
+  },
+  metric: {
+    gap: 4,
+    padding: 16,
+    borderRadius: 16,
+    backgroundColor: toolPalette.white,
+    borderWidth: 1,
+    borderColor: toolPalette.line,
+  },
+  metricLabel: { fontFamily: customerFonts.bold, fontSize: 12, letterSpacing: 0.6, color: toolPalette.tealDark },
   metricValue: { fontFamily: customerFonts.bold, fontSize: 30, letterSpacing: -0.8, color: brand.ink },
   metricUnit: { fontFamily: customerFonts.medium, fontSize: 14, color: brand.grey, letterSpacing: 0 },
   metricCaption: { fontFamily: customerFonts.semibold, fontSize: 14, color: brand.ink },
@@ -477,4 +773,12 @@ const styles = StyleSheet.create({
   saveNote: { flexDirection: 'row', gap: 10, padding: 12, borderRadius: 14, backgroundColor: brand.plumSoft },
   saveText: { flex: 1, fontFamily: customerFonts.regular, fontSize: 13, lineHeight: 19, color: brand.ink },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  historyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: brand.divider,
+  },
 });

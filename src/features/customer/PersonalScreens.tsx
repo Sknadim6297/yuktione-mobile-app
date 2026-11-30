@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { FRONTEND_ONLY } from '@/constants/frontendOnly';
 import { MOODS, art, formatWeekdayDate, programmeById, toIsoDate } from '@/features/customer/content';
 import {
   formatStamp,
@@ -273,45 +274,50 @@ export function ProgressScreen() {
         )}
       </Card>
 
-      <Card title="On this device" source="device">
-        <View style={myspace.grid}>
-          <StatTile icon="happy-outline" value={String(history.length)} label={`Mood taps · ${range} days`} tint={customer.green} ink={customer.greenInk} />
-          <StatTile icon="calendar-outline" value={plural(deviceDays, 'day')} label="With a mood tap" tint={customer.peach} ink={customer.peachInk} />
-          <StatTile icon="layers-outline" value={String(state.enrollments.length)} label="Programmes started" tint={customer.lavender} ink={customer.lavenderInk} />
-          <StatTile icon="locate-outline" value={String(state.goals.length)} label="Goals" tint={customer.mint} ink={customer.teal} />
-        </View>
-      </Card>
+      {/* Device-local mood/goals are preview-only; signed-in production users rely on account APIs. */}
+      {(!account.enabled || FRONTEND_ONLY) ? (
+        <>
+          <Card title="On this device" source="device">
+            <View style={myspace.grid}>
+              <StatTile icon="happy-outline" value={String(history.length)} label={`Mood taps · ${range} days`} tint={customer.green} ink={customer.greenInk} />
+              <StatTile icon="calendar-outline" value={plural(deviceDays, 'day')} label="With a mood tap" tint={customer.peach} ink={customer.peachInk} />
+              <StatTile icon="layers-outline" value={String(state.enrollments.length)} label="Programmes started" tint={customer.lavender} ink={customer.lavenderInk} />
+              <StatTile icon="locate-outline" value={String(state.goals.length)} label="Goals" tint={customer.mint} ink={customer.teal} />
+            </View>
+          </Card>
 
-      <Card title="Mood taps on this device" source="device">
-        <MoodTrend history={history} range={range} />
-      </Card>
+          <Card title="Mood taps on this device" source="device">
+            <MoodTrend history={history} range={range} />
+          </Card>
 
-      <Card title="Goals" source="device" action="Manage →" onAction={() => router.push('/tools/goal-tracker')}>
-        {state.goals.length ? (
-          state.goals.map((goal) => {
-            const percent = goal.total ? Math.min(100, Math.round((goal.done / goal.total) * 100)) : 0;
-            return (
-              <View key={goal.id} style={styles.goal}>
-                <View style={styles.goalTop}>
-                  <Text style={myspace.strong} numberOfLines={1}>{goal.title}</Text>
-                  <Text style={myspace.meta}>{goal.done} / {goal.total} days</Text>
-                </View>
-                <View style={styles.track}>
-                  <View style={[styles.fill, { width: `${percent}%` }]} />
-                </View>
-              </View>
-            );
-          })
-        ) : (
-          <EmptyNote
-            icon="locate-outline"
-            title="No goals yet"
-            body="Set a small daily goal with the Goal Tracker tool."
-            actionLabel="Open Goal Tracker →"
-            onAction={() => router.push('/tools/goal-tracker')}
-          />
-        )}
-      </Card>
+          <Card title="Goals" source="device" action="Manage →" onAction={() => router.push('/tools/goal-tracker')}>
+            {state.goals.length ? (
+              state.goals.map((goal) => {
+                const percent = goal.total ? Math.min(100, Math.round((goal.done / goal.total) * 100)) : 0;
+                return (
+                  <View key={goal.id} style={styles.goal}>
+                    <View style={styles.goalTop}>
+                      <Text style={myspace.strong} numberOfLines={1}>{goal.title}</Text>
+                      <Text style={myspace.meta}>{goal.done} / {goal.total} days</Text>
+                    </View>
+                    <View style={styles.track}>
+                      <View style={[styles.fill, { width: `${percent}%` }]} />
+                    </View>
+                  </View>
+                );
+              })
+            ) : (
+              <EmptyNote
+                icon="locate-outline"
+                title="No goals yet"
+                body="Set a small daily goal with the Goal Tracker tool."
+                actionLabel="Open Goal Tracker →"
+                onAction={() => router.push('/tools/goal-tracker')}
+              />
+            )}
+          </Card>
+        </>
+      ) : null}
 
       <Card title="Programme progress" source="device" action="All programmes →" onAction={() => router.push('/programmes')}>
         <ProgrammeProgressList />
@@ -450,36 +456,40 @@ export function ReportsScreen() {
         </Card>
       ) : null}
 
-      <Card title={`On this device · last ${range} days`} source="device">
-        <View style={myspace.grid}>
-          <StatTile icon="happy-outline" value={average ? `${average}/10` : '—'} label="Average mood tap" tint={customer.green} ink={customer.greenInk} />
-          <StatTile icon="checkmark-done-outline" value={String(history.length)} label="Mood taps" tint={customer.sky} ink={customer.skyInk} />
-          <StatTile icon="bookmark-outline" value={String(state.savedToolIds.length)} label="Saved tools" tint={customer.mint} ink={customer.teal} />
-          <StatTile icon="book-outline" value={String(state.journal.length)} label="Journal notes" tint={customer.lavender} ink={customer.lavenderInk} />
-        </View>
-      </Card>
-
-      <Card title="Mood taps on this device" source="device">
-        <MoodTrend history={history} range={range} />
-        {moodSegments.length ? (
-          <View style={styles.donutRow}>
-            <DonutChart segments={moodSegments} center="Taps" />
-            <View style={styles.legend}>
-              {moodSegments.map((segment) => (
-                <View key={segment.label} style={styles.legendRow}>
-                  <View style={[styles.dot, { backgroundColor: segment.color }]} />
-                  <Text style={[myspace.body, styles.grow]}>{segment.label}</Text>
-                  <Text style={myspace.strong}>{segment.value}</Text>
-                </View>
-              ))}
+      {(!account.enabled || FRONTEND_ONLY) ? (
+        <>
+          <Card title={`On this device · last ${range} days`} source="device">
+            <View style={myspace.grid}>
+              <StatTile icon="happy-outline" value={average ? `${average}/10` : '—'} label="Average mood tap" tint={customer.green} ink={customer.greenInk} />
+              <StatTile icon="checkmark-done-outline" value={String(history.length)} label="Mood taps" tint={customer.sky} ink={customer.skyInk} />
+              <StatTile icon="bookmark-outline" value={String(state.savedToolIds.length)} label="Saved tools" tint={customer.mint} ink={customer.teal} />
+              <StatTile icon="book-outline" value={String(state.journal.length)} label="Journal notes" tint={customer.lavender} ink={customer.lavenderInk} />
             </View>
-          </View>
-        ) : null}
-      </Card>
+          </Card>
 
-      <Card title="Programme progress" source="device">
-        <ProgrammeProgressList />
-      </Card>
+          <Card title="Mood taps on this device" source="device">
+            <MoodTrend history={history} range={range} />
+            {moodSegments.length ? (
+              <View style={styles.donutRow}>
+                <DonutChart segments={moodSegments} center="Taps" />
+                <View style={styles.legend}>
+                  {moodSegments.map((segment) => (
+                    <View key={segment.label} style={styles.legendRow}>
+                      <View style={[styles.dot, { backgroundColor: segment.color }]} />
+                      <Text style={[myspace.body, styles.grow]}>{segment.label}</Text>
+                      <Text style={myspace.strong}>{segment.value}</Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            ) : null}
+          </Card>
+
+          <Card title="Programme progress" source="device">
+            <ProgrammeProgressList />
+          </Card>
+        </>
+      ) : null}
 
       <Card title="Your next step" tone="mint">
         {nextProgramme?.programme ? (

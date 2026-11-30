@@ -36,7 +36,14 @@
           "imageWidth": 200
         }
       ],
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "YuktiOne needs photo library access so you can choose a profile picture.",
+          "cameraPermission": "YuktiOne needs camera access if you choose to take a profile photo."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

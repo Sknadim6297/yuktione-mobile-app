@@ -32,6 +32,7 @@ import {
 import { SignInToSave } from '@/features/customer/myspace/AccountTools';
 import { CustomerPage, IconButton } from '@/features/customer/ui';
 import { ToolProgress } from '@/features/tools/chrome/ToolProgress';
+import { ToolSkeleton } from '@/features/tools/chrome/ToolSkeleton';
 import { ToolStepHeader } from '@/features/tools/chrome/ToolStepHeader';
 import { WaterGlass } from '@/features/tools/water/WaterGlass';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -212,7 +213,7 @@ export function WaterIntakeScreen() {
   if (dashboardQuery.isLoading) {
     return (
       <CustomerPage onBack={goBackHome}>
-        <ActivityIndicator color={toolPalette.teal} style={{ marginTop: 40 }} />
+        <ToolSkeleton rows={5} />
       </CustomerPage>
     );
   }
@@ -280,6 +281,7 @@ export function WaterIntakeScreen() {
               body="Build a healthier hydration habit, one sip at a time."
               accent={toolPalette.tealDark}
               ink={toolPalette.navy}
+              heroWash="mint"
             />
             <View style={styles.welcomeNote}>
               <Ionicons name="lock-closed-outline" size={16} color={toolPalette.teal} />
@@ -297,6 +299,7 @@ export function WaterIntakeScreen() {
               body={`${dash.date} · Asia/Kolkata`}
               accent={toolPalette.tealDark}
               ink={toolPalette.navy}
+              heroWash="mint"
             />
 
             <View style={styles.glassCard}>

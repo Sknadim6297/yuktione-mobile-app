@@ -23,8 +23,16 @@ import { NutritionScreen } from '@/features/tools/nutrition/NutritionScreen';
 import { SkillsStrengthsScreen } from '@/features/tools/skills/SkillsStrengthsScreen';
 import { TarotReflectionScreen } from '@/features/tools/tarot/TarotReflectionScreen';
 import { WeightJourneyScreen } from '@/features/tools/weight/WeightJourneyScreen';
+import { PfmToolScreen } from '@/features/tools/pfm/PfmToolScreen';
 import { getPreviewTool } from '@/features/tools/toolCatalog';
 import { TOOLS_LIVE, useToolDetail } from '@/features/tools/toolsCatalogue';
+import { isPfmWebsiteSlug, resolvePfmWebsiteSlug } from '@/services/api/pfm';
+import { isPsWebsiteSlug, resolvePsWebsiteSlug } from '@/services/api/psTools';
+import { ParentingStressScreen } from '@/features/tools/ps/ParentingStressScreen';
+import { ChildRoutineScreen } from '@/features/tools/ps/ChildRoutineScreen';
+import { ConversationGuideScreen } from '@/features/tools/ps/ConversationGuideScreen';
+import { MindfulnessScreen } from '@/features/tools/ps/MindfulnessScreen';
+import { ValuesFinderScreen } from '@/features/tools/ps/ValuesFinderScreen';
 import { colors, fontFamilies, spacing } from '@/theme';
 
 const NATIVE_SCREENS = new Set(['bmi-bmr-calculator']);
@@ -75,6 +83,28 @@ export default function ToolDetailRoute() {
     return <TarotReflectionScreen />;
   }
 
+  const pfmWebsiteSlug = resolvePfmWebsiteSlug(id);
+  if (pfmWebsiteSlug) {
+    return <PfmToolScreen websiteSlug={pfmWebsiteSlug} />;
+  }
+
+  const psWebsiteSlug = resolvePsWebsiteSlug(id);
+  if (psWebsiteSlug === 'parenting-stress-check') {
+    return <ParentingStressScreen />;
+  }
+  if (psWebsiteSlug === 'child-routine-planner') {
+    return <ChildRoutineScreen />;
+  }
+  if (psWebsiteSlug === 'parent-child-conversation-guide') {
+    return <ConversationGuideScreen />;
+  }
+  if (psWebsiteSlug === 'daily-mindfulness-calm') {
+    return <MindfulnessScreen />;
+  }
+  if (psWebsiteSlug === 'purpose-values-finder') {
+    return <ValuesFinderScreen />;
+  }
+
   if (local) return <ToolRunnerScreen id={id} />;
 
   if (TOOLS_LIVE) {
@@ -83,6 +113,17 @@ export default function ToolDetailRoute() {
       return <ToolErrorScreen error={liveTool.error} onRetry={() => void liveTool.refetch()} />;
     }
     if (NATIVE_SCREENS.has(liveTool.data.slug)) return <BmiBmrScreen tool={liveTool.data} />;
+    if (isPfmWebsiteSlug(liveTool.data.slug)) {
+      return <PfmToolScreen websiteSlug={resolvePfmWebsiteSlug(liveTool.data.slug)!} />;
+    }
+    if (isPsWebsiteSlug(liveTool.data.slug)) {
+      const psSlug = resolvePsWebsiteSlug(liveTool.data.slug)!;
+      if (psSlug === 'parenting-stress-check') return <ParentingStressScreen />;
+      if (psSlug === 'child-routine-planner') return <ChildRoutineScreen />;
+      if (psSlug === 'parent-child-conversation-guide') return <ConversationGuideScreen />;
+      if (psSlug === 'daily-mindfulness-calm') return <MindfulnessScreen />;
+      if (psSlug === 'purpose-values-finder') return <ValuesFinderScreen />;
+    }
     return <WebsiteToolScreen tool={liveTool.data} />;
   }
 

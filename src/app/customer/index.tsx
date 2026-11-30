@@ -1,14 +1,19 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader } from '@/components/common/AppHeader';
 import { InfoBanner } from '@/components/common/InfoBanner';
 import { Button, Screen } from '@/components/ui';
+import { FRONTEND_ONLY } from '@/constants/frontendOnly';
 import { AVAILABILITY_HREF } from '@/features/availability/AvailabilityExplorerScreen';
 import { openWebsitePath } from '@/services/website/openWebsite';
 import { colors, spacing, typography } from '@/theme';
 
 export default function CustomerHomeScreen() {
+  if (!FRONTEND_ONLY) {
+    return <Redirect href="/(tabs)/home" />;
+  }
+
   return (
     <Screen scroll contentStyle={styles.content}>
       <AppHeader title="Customer" subtitle="Phase 1 hybrid" />

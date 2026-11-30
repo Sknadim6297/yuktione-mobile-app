@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { FRONTEND_ONLY } from '@/constants/frontendOnly';
 import { openWebsitePath } from '@/services/website/openWebsite';
 import { BRAND_ASSETS } from '@/constants/brandAssets';
 import { CustomerPage, Heading, Subtitle, TealButton } from '@/features/customer/ui';
@@ -29,7 +30,21 @@ export function JoinProfessionalScreen() {
   return (
     <CustomerPage onBack={() => router.back()} footer={
       <View style={{ gap: 8 }}>
-        <TealButton label="Apply Now" icon="person-add-outline" onPress={() => router.push('/professional/register')} />
+        <TealButton
+          label={FRONTEND_ONLY ? 'Preview application' : 'Apply on website'}
+          icon="person-add-outline"
+          onPress={() => {
+            if (FRONTEND_ONLY) {
+              router.push('/professional/register');
+              return;
+            }
+            void openWebsitePath('professionalRegister', {
+              title: 'Apply as a professional',
+              message:
+                'Registration, OTP, documents, and admin approval are on the YuktiOne website. The app does not submit or auto-approve applications.',
+            });
+          }}
+        />
         <Text style={styles.footerNote}>
           Have questions?{' '}
           <Text style={styles.link} onPress={() => void openWebsitePath('home', { title: 'Contact support', message: 'Opens the YuktiOne website. A dedicated support inbox is not configured in the app.' })}>
@@ -93,9 +108,11 @@ export function JoinProfessionalScreen() {
           </View>
         ))}
       </View>
-      <Pressable onPress={() => Alert.alert('Application', 'Apply Now opens the existing professional registration form.')}>
-        <Text style={styles.body}>The Apply button uses the registration screens already in the app.</Text>
-      </Pressable>
+      <Text style={styles.body}>
+        {FRONTEND_ONLY
+          ? 'Preview builds can walk through the in-app registration UI without submitting.'
+          : 'Production builds open the website registration flow. Dashboard access requires admin acceptance.'}
+      </Text>
     </CustomerPage>
   );
 }

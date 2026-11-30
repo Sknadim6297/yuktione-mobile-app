@@ -142,6 +142,7 @@ export function MoodCheckinScreen() {
           eyebrow="Daily Mood Check-in"
           title="How are you feeling today?"
           body="Take a moment to check in with yourself."
+          heroWash="plum"
         />
         <SignInToSave what="check-in" />
       </CustomerPage>
@@ -246,6 +247,7 @@ export function MoodCheckinScreen() {
             <ToolStepHeader
               title="How are you feeling today?"
               body="Take a moment to check in with yourself."
+              heroWash="plum"
             />
             <View style={styles.moodGrid}>
               {config.moods.map((option, index) => (

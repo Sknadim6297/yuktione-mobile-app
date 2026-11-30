@@ -4,6 +4,7 @@ import {
   buildVersionedApiUrl,
   isApiConfigured,
 } from '@/constants';
+import { getProfessionalAuthToken } from '@/services/api/professionalTokenStorage';
 import { getAuthToken } from '@/services/api/tokenStorage';
 import type { ApiErrorBody, ApiResult, RequestOptions } from '@/services/api/types';
 
@@ -34,6 +35,8 @@ export type ExtendedRequestOptions = RequestOptions & {
    * - v1: path is under /api/v1 (Sanctum customer auth)
    */
   mode?: ApiRequestMode;
+  /** Customer and professional tokens are stored separately — never share a bearer. */
+  authRole?: 'customer' | 'professional';
 };
 
 function resolveUrl(options: ExtendedRequestOptions): string {
@@ -83,7 +86,10 @@ export async function apiRequest<T>(
   }
 
   if (options.auth !== false) {
-    const token = await getAuthToken();
+    const token =
+      options.authRole === 'professional'
+        ? await getProfessionalAuthToken()
+        : await getAuthToken();
     if (token) {
       headers.Authorization = `Bearer ${token}`;
     }

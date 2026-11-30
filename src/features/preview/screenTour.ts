@@ -53,9 +53,9 @@ export const SCREEN_TOUR: TourScreen[] = [
     href: '/experts/profile/ananya',
     prepare: prepareHome,
   },
-  { id: 'book', number: '13', title: 'Book a Session', href: '/booking/ananya', prepare: prepareHome },
-  { id: 'payment', number: '14', title: 'Payment', href: '/booking/payment', prepare: prepareHome },
-  { id: 'confirmed', number: '15', title: 'Booking Result', href: '/booking/confirmed', prepare: prepareHome },
+  { id: 'book', number: '13', title: 'Book a Session', href: '/(tabs)/experts', prepare: prepareHome },
+  { id: 'payment', number: '14', title: 'Payment', href: '/(tabs)/experts', prepare: prepareHome },
+  { id: 'confirmed', number: '15', title: 'Booking Result', href: '/(tabs)/bookings', prepare: prepareHome },
   { id: 'bookings', number: '16', title: 'My Bookings', href: '/(tabs)/bookings', prepare: prepareHome },
   { id: 'programmes', number: '17', title: 'Programmes', href: '/programmes', prepare: prepareHome },
   {

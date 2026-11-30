@@ -1,11 +1,16 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 
-import { BookSessionScreen } from '@/features/customer/ExpertScreens';
-
-/** Reference screen 13 — book a session. */
-export default function BookSessionRoute() {
-  const params = useLocalSearchParams<{ expertId?: string; session?: string }>();
+/**
+ * Legacy preview booking route.
+ * Production traffic must use the live Laravel-backed flow at /experts/book/[id].
+ */
+export default function LegacyBookSessionRedirect() {
+  const params = useLocalSearchParams<{ expertId?: string }>();
   const expertId = typeof params.expertId === 'string' ? params.expertId : '';
-  const session = typeof params.session === 'string' ? params.session : undefined;
-  return <BookSessionScreen expertId={expertId} initialSession={session} />;
+
+  if (!expertId || expertId === 'ananya') {
+    return <Redirect href="/(tabs)/experts" />;
+  }
+
+  return <Redirect href={{ pathname: '/experts/book/[id]', params: { id: expertId } }} />;
 }

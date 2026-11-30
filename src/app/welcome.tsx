@@ -1,14 +1,19 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button, Screen } from '@/components/ui';
 import { APP_CONFIG } from '@/constants';
+import { FRONTEND_ONLY } from '@/constants/frontendOnly';
 import { openTourScreen, SCREEN_TOUR } from '@/features/preview/screenTour';
 import { unlockUiPreview } from '@/features/preview/uiPreviewSession';
 import { colors, radius, shadows, spacing, typography } from '@/theme';
 
 /** Frontend-only hub — jump into the screen tour. */
 export default function WelcomeScreen() {
+  if (!FRONTEND_ONLY) {
+    return <Redirect href="/" />;
+  }
+
   unlockUiPreview();
 
   return (

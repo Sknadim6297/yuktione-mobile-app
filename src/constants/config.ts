@@ -11,15 +11,36 @@
  * Sanctum customer auth routes live under /api/v1/...
  */
 const rawBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL?.trim() ?? '';
+/** Set to "production" in store builds so a LAN or localhost URL cannot be shipped. */
+const appEnv = process.env.EXPO_PUBLIC_APP_ENV?.trim() || 'development';
 
 function normalizeOrigin(url: string): string {
   return url.replace(/\/$/, '');
 }
 
+/** Production builds must not call localhost, LAN, or the wrong local project. */
+function isBlockedProductionOrigin(url: string): boolean {
+  if (appEnv !== 'production') return false;
+  let host = '';
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return true;
+  }
+  if (host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0' || host.endsWith('.local')) {
+    return true;
+  }
+  if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[0-1])\.)/.test(host)) return true;
+  return false;
+}
+
+const resolvedBaseUrl = isBlockedProductionOrigin(rawBaseUrl) ? '' : normalizeOrigin(rawBaseUrl);
+
 export const APP_CONFIG = {
   appName: 'YuktiOne',
+  appEnv,
   /** Laravel public origin only — no trailing slash, no /api path. */
-  apiBaseUrl: normalizeOrigin(rawBaseUrl),
+  apiBaseUrl: resolvedBaseUrl,
   /** Confirmed live public API prefix (availability). */
   publicApiPrefix: '/api',
   /** Sanctum mobile auth APIs. */

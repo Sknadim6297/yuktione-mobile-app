@@ -150,6 +150,7 @@ export function JournalScreen() {
           eyebrow="Digital Journal"
           title="A Space for Your Thoughts"
           body="Your words, your pace, your space."
+          heroWash="plum"
         />
         <SignInToSave what="journal entry" />
       </CustomerPage>
@@ -254,6 +255,7 @@ export function JournalScreen() {
             <ToolStepHeader
               title="A Space for Your Thoughts"
               body="Your words, your pace, your space."
+              heroWash="plum"
             />
             <View style={styles.welcomeNote}>
               <Ionicons name="lock-closed-outline" size={16} color={customer.teal} />

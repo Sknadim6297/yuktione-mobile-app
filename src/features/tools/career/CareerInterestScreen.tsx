@@ -328,6 +328,7 @@ export function CareerInterestScreen() {
             body="Explore your interests and discover paths that feel right for you."
             accent={toolPalette.tealDark}
             ink={toolPalette.navy}
+            heroWash="mint"
           />
           <View style={styles.statRow}>
             <StatChip label="Questions" value={String(options.question_count)} />

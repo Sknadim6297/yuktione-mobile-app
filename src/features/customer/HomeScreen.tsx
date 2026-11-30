@@ -216,10 +216,12 @@ export function HomeScreen() {
     staleTime: 60_000,
   });
 
-  const categories = useMemo(
-    () => (experts.data?.categories ?? []).filter((category) => category.slug && category.label),
-    [experts.data],
-  );
+  const categories = useMemo(() => {
+    // Prefer website homepage categories (services.show_on_homepage); fall back to Explore hubs.
+    const homepage = experts.data?.homepageCategories ?? [];
+    const source = homepage.length > 0 ? homepage : (experts.data?.categories ?? []);
+    return source.filter((category) => category.slug && category.label);
+  }, [experts.data]);
   const featured = useMemo(() => experts.data?.experts ?? [], [experts.data]);
   const popular = useMemo(() => popularTools(tools.data ?? []), [tools.data]);
   const slides = useMemo(() => buildSlides(featured), [featured]);

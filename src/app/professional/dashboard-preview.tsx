@@ -1,4 +1,7 @@
+import { Redirect } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
+
+import { FRONTEND_ONLY } from '@/constants/frontendOnly';
 
 import { AppHeader } from '@/components/common/AppHeader';
 import { InfoBanner } from '@/components/common/InfoBanner';
@@ -12,6 +15,10 @@ import { colors, radius, shadows, spacing, typography } from '@/theme';
  * Not reachable as an authenticated / accepted professional dashboard.
  */
 export default function ProfessionalDashboardPreviewScreen() {
+  if (!FRONTEND_ONLY) {
+    return <Redirect href="/professional/join" />;
+  }
+
   return (
     <View style={styles.root}>
       <Screen scroll padded contentStyle={styles.content} edges={['top', 'left', 'right']}>

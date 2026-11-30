@@ -33,6 +33,7 @@ import { SignInToSave } from '@/features/customer/myspace/AccountTools';
 import { customerActions } from '@/features/customer/store';
 import { CustomerPage, IconButton } from '@/features/customer/ui';
 import { ToolProgress } from '@/features/tools/chrome/ToolProgress';
+import { ToolSkeleton } from '@/features/tools/chrome/ToolSkeleton';
 import { ToolStepHeader } from '@/features/tools/chrome/ToolStepHeader';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { MySpaceRequestError } from '@/services/api/mySpace';
@@ -273,7 +274,7 @@ export function WeightJourneyScreen() {
   if (summaryQuery.isLoading) {
     return (
       <CustomerPage onBack={goBackHome}>
-        <ActivityIndicator color={toolPalette.teal} style={{ marginTop: 40 }} />
+        <ToolSkeleton rows={5} />
       </CustomerPage>
     );
   }
@@ -362,6 +363,7 @@ export function WeightJourneyScreen() {
               body="Track your progress with care, one step at a time."
               accent={toolPalette.tealDark}
               ink={toolPalette.navy}
+              heroWash="mint"
             />
             <View style={styles.note}>
               <Ionicons name="lock-closed-outline" size={16} color={toolPalette.teal} />
@@ -379,6 +381,7 @@ export function WeightJourneyScreen() {
               body="Neutral progress from your saved measurements."
               accent={toolPalette.tealDark}
               ink={toolPalette.navy}
+              heroWash="mint"
             />
             {savedFlash ? <SavedBanner reduceMotion={reduceMotion} /> : null}
 

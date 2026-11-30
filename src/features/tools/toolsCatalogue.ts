@@ -49,7 +49,9 @@ export function useToolsCatalogue<T = ToolsCatalogue>(
     },
     select,
     enabled: TOOLS_LIVE && enabled,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 60_000,
+    refetchOnReconnect: true,
+    refetchOnMount: 'always',
   });
 }
 
@@ -93,8 +95,40 @@ export function matchesQuery(tool: ApiTool, query: string): boolean {
   return haystack(tool).includes(query.toLocaleLowerCase());
 }
 
+/**
+ * Mirrors ToolsCatalog::matches / forExploreCategory:
+ * tools-catalogue keys, legacy hub aliases, and compound groups.
+ */
+const TOOLS_CATEGORY_ALIASES: Record<string, string> = {
+  'mental-health': 'mental-wellness',
+  'career-business': 'career-counselling',
+  'money-finance': 'investments',
+  parenting: 'mental-wellness',
+  spirituality: 'mental-wellness',
+  'health-wellness': 'fitness',
+  relationships: 'mental-wellness',
+  lifestyle: 'mental-wellness',
+  creativity: 'mental-wellness',
+};
+
+const TOOLS_CATEGORY_GROUPS: Record<string, string[]> = {
+  'nutrition-fitness': ['nutrition', 'fitness'],
+  'astrology-tarot': ['astrology', 'tarot'],
+};
+
 export function matchesCategory(tool: ApiTool, category: string): boolean {
-  return category === '' || tool.explore_category?.slug === category;
+  if (category === '') return true;
+  const toolsSlug = tool.explore_category?.slug;
+  const hubSlug = tool.hub_category?.slug;
+  const group = TOOLS_CATEGORY_GROUPS[category];
+  if (group) return Boolean(toolsSlug && group.includes(toolsSlug));
+  const canonical = TOOLS_CATEGORY_ALIASES[category] ?? category;
+  return (
+    toolsSlug === category ||
+    toolsSlug === canonical ||
+    hubSlug === category ||
+    hubSlug === canonical
+  );
 }
 
 /** Per-category counts for the current search, ignoring the selected category (ToolsCatalog::counts). */
@@ -122,7 +156,7 @@ export function allToolsCount(
   return Object.values(counts).reduce((sum, count) => sum + count, 0);
 }
 
-/** Website category icon keys (ExploreCatalog icon) → app icon set. */
+/** Website tools-catalogue icon keys → app icon set. */
 const CATEGORY_ICONS: Record<string, IconName> = {
   grid: 'grid-outline',
   lotus: 'flower-outline',
@@ -136,6 +170,11 @@ const CATEGORY_ICONS: Record<string, IconName> = {
   spark: 'sparkles-outline',
   bulb: 'bulb-outline',
   fitness: 'barbell-outline',
+  career: 'briefcase-outline',
+  nutrition: 'nutrition-outline',
+  tarot: 'sparkles-outline',
+  finance: 'wallet-outline',
+  parenting: 'people-outline',
 };
 
 export function categoryIcon(icon: string | null | undefined): IconName {
@@ -169,6 +208,19 @@ export const WEBSITE_ACCESS: Record<string, WebsiteAccessRule> = {
   'weight-journey': 'login-to-use',
   'calorie-nutrition-tracker': 'login-to-use',
   'tarot-reflection': 'login-required',
+  'monthly-money-planner': 'guest-try',
+  'net-worth-calculator': 'guest-try',
+  'emergency-fund-calculator': 'guest-try',
+  'financial-goal-calculator': 'guest-try',
+  'debt-emi-calculator': 'guest-try',
+  'retirement-calculator': 'guest-try',
+  'inflation-calculator': 'guest-try',
+  'savings-investment-calculator': 'guest-try',
+  'parenting-stress-check': 'guest-try',
+  'child-routine-planner': 'guest-try',
+  'parent-child-conversation-guide': 'guest-try',
+  'daily-mindfulness-calm': 'guest-try',
+  'purpose-values-finder': 'guest-try',
 };
 
 /** Tools with a native mobile runner; every other tool opens its website hand-off screen. */
@@ -183,14 +235,37 @@ const IN_APP_TOOL_SLUGS = new Set([
   'career-interest-test',
   'skills-strengths-assessment',
   'tarot-reflection',
+  'monthly-money-planner',
+  'net-worth-calculator',
+  'emergency-fund-calculator',
+  'financial-goal-calculator',
+  'debt-emi-calculator',
+  'retirement-calculator',
+  'inflation-calculator',
+  'savings-investment-calculator',
+  'parenting-stress-check',
+  'child-routine-planner',
+  'parent-child-conversation-guide',
+  'daily-mindfulness-calm',
+  'purpose-values-finder',
 ]);
 
 export function runsInApp(tool: Pick<ApiTool, 'slug'>): boolean {
   return IN_APP_TOOL_SLUGS.has(tool.slug);
 }
 
-/** Soft brand washes per website category, used behind tool art. */
+/** Soft brand washes per website tools-catalogue / hub category. */
 const CATEGORY_WASH: Record<string, readonly [string, string]> = {
+  'mental-wellness': ['#FCE8F1', '#FFF8FB'],
+  'career-counselling': ['#F2EAF8', '#FCF9FE'],
+  nutrition: ['#FAEFE8', '#FFFAF7'],
+  fitness: ['#F8EAF1', '#FFF8FB'],
+  astrology: ['#EFE6F6', '#FBF7FD'],
+  tarot: ['#EFE6F6', '#FBF7FD'],
+  'business-consulting': ['#F2EAF8', '#FCF9FE'],
+  'tax-matters': ['#F8F0E6', '#FFFBF6'],
+  investments: ['#F8F0E6', '#FFFBF6'],
+  // Legacy hub keys still used by Explore / experts.
   'mental-health': ['#FCE8F1', '#FFF8FB'],
   'astrology-tarot': ['#EFE6F6', '#FBF7FD'],
   relationships: ['#FDE9EE', '#FFF8FA'],

@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type KeyboardTypeOptions } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View, type KeyboardTypeOptions } from 'react-native';
 
 import { BrandGradient, Eyebrow, FormInput, PrimaryButton, SecondaryButton } from '@/components/brand';
 import {
@@ -16,9 +16,9 @@ import { RowSkeletons, SpaceEmpty } from '@/features/customer/myspace/SpaceParts
 import { customerActions, useCustomerState } from '@/features/customer/store';
 import { CustomerPage } from '@/features/customer/ui';
 import type { ApiUser } from '@/services/api/auth';
-import { updateProfile } from '@/services/api/profile';
+import { pickProfileImageFromLibrary } from '@/features/customer/myspace/profileImagePicker';
+import { updateProfile, uploadProfileImage } from '@/services/api/profile';
 import { clearAuthToken } from '@/services/api/tokenStorage';
-import { openWebsitePath } from '@/services/website/openWebsite';
 import { brand, customerFonts, shadows } from '@/theme';
 
 type FieldKey = 'name' | 'email' | 'phone' | 'address' | 'city' | 'state' | 'zip_code' | 'notes';
@@ -92,6 +92,8 @@ export function PersonalInfoScreen() {
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
   const [banner, setBanner] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+  const [imageUploading, setImageUploading] = useState(false);
+  const [previewUri, setPreviewUri] = useState<string | null>(null);
 
   const profile = profileQuery.data;
   const saved = profile ? draftFromUser(profile) : null;
@@ -144,6 +146,50 @@ export function PersonalInfoScreen() {
     setEdits(null);
     setErrors({});
     setBanner(null);
+  };
+
+  const changePhoto = async () => {
+    if (imageUploading || saving) return;
+    const picked = await pickProfileImageFromLibrary();
+    if (!picked) return;
+
+    if (picked.mimeType === 'image/webp') {
+      setBanner({
+        tone: 'error',
+        text: 'Please choose a JPEG, PNG, or GIF photo (max 2 MB). WebP is not supported.',
+      });
+      return;
+    }
+
+    setPreviewUri(picked.uri);
+    setImageUploading(true);
+    setBanner(null);
+    try {
+      const result = await uploadProfileImage(picked.uri, picked.fileName, picked.mimeType);
+      if (!result.ok) {
+        if (result.status === 401) {
+          await clearAuthToken();
+          customerActions.signOut();
+          router.replace('/auth');
+          return;
+        }
+        setPreviewUri(null);
+        setBanner({
+          tone: 'error',
+          text:
+            result.status === 0
+              ? 'No connection. Your photo was not uploaded.'
+              : result.message,
+        });
+        return;
+      }
+      customerActions.signInFromApi(result.user);
+      queryClient.setQueryData(profileQueryKey(result.user.id), result.user);
+      setPreviewUri(null);
+      setBanner({ tone: 'success', text: result.message });
+    } finally {
+      setImageUploading(false);
+    }
   };
 
   const save = async () => {
@@ -231,7 +277,16 @@ export function PersonalInfoScreen() {
             <BrandGradient colors={['#F4E3EE', '#F9EEF4', brand.white]} angle={180} style={StyleSheet.absoluteFill} />
             <View style={styles.overviewTop}>
               <View style={styles.avatarRing}>
-                <Avatar name={name || 'Y'} uri={profileImageUrl(profile)} size={96} />
+                {previewUri ? (
+                  <Image source={{ uri: previewUri }} style={styles.previewAvatar} accessibilityIgnoresInvertColors />
+                ) : (
+                  <Avatar name={name || 'Y'} uri={profileImageUrl(profile)} size={96} />
+                )}
+                {imageUploading ? (
+                  <View style={styles.uploadOverlay}>
+                    <ActivityIndicator color={brand.plum} />
+                  </View>
+                ) : null}
               </View>
               <Text style={styles.overviewName} numberOfLines={2}>{name}</Text>
               <View style={styles.emailRow}>
@@ -257,14 +312,19 @@ export function PersonalInfoScreen() {
             ) : null}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Change profile photo on the website"
-              onPress={() => void openWebsitePath('customerProfile')}
-              style={({ pressed }) => [styles.photoLink, pressed && styles.pressed]}
+              accessibilityLabel="Change profile photo"
+              accessibilityState={{ disabled: imageUploading || saving }}
+              disabled={imageUploading || saving}
+              onPress={() => void changePhoto()}
+              style={({ pressed }) => [styles.photoLink, pressed && styles.pressed, (imageUploading || saving) && styles.photoDisabled]}
             >
               <Ionicons name="camera-outline" size={16} color={brand.plum} />
-              <Text style={styles.photoLinkText}>Profile photo is changed on the website</Text>
-              <Ionicons name="open-outline" size={14} color={brand.grey} />
+              <Text style={styles.photoLinkText}>
+                {imageUploading ? 'Uploading photo…' : 'Change profile photo'}
+              </Text>
+              <Ionicons name="images-outline" size={14} color={brand.grey} />
             </Pressable>
+            <Text style={styles.photoHint}>JPEG, PNG, or GIF · up to 2 MB</Text>
           </View>
 
           <Group title="Contact Details" icon="person-outline">
@@ -341,7 +401,15 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
   },
   overviewTop: { alignItems: 'center', gap: 4 },
-  avatarRing: { padding: 4, borderRadius: 56, backgroundColor: brand.white, marginBottom: 8, ...shadows.sm },
+  avatarRing: {
+    position: 'relative',
+    padding: 4,
+    borderRadius: 56,
+    backgroundColor: brand.white,
+    marginBottom: 8,
+    overflow: 'hidden',
+    ...shadows.sm,
+  },
   emailRow: { flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%' },
   overviewName: { fontFamily: customerFonts.bold, fontSize: 21, lineHeight: 26, color: brand.ink, textAlign: 'center' },
   overviewEmail: { flexShrink: 1, fontFamily: customerFonts.regular, fontSize: 13.5, color: brand.grey },
@@ -371,6 +439,22 @@ const styles = StyleSheet.create({
     borderColor: brand.divider,
   },
   photoLinkText: { flex: 1, fontFamily: customerFonts.semibold, fontSize: 13, color: brand.ink },
+  photoDisabled: { opacity: 0.55 },
+  photoHint: {
+    fontFamily: customerFonts.regular,
+    fontSize: 11.5,
+    lineHeight: 16,
+    color: brand.grey,
+    textAlign: 'center',
+  },
+  previewAvatar: { width: 96, height: 96, borderRadius: 48 },
+  uploadOverlay: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: 48,
+    backgroundColor: 'rgba(255,255,255,0.65)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 
   group: {
     backgroundColor: brand.white,

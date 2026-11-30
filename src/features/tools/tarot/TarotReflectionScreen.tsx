@@ -27,6 +27,7 @@ import { formatStamp, newCompletionKey, useAccountScope } from '@/features/custo
 import { SignInToSave } from '@/features/customer/myspace/AccountTools';
 import { CustomerPage, IconButton } from '@/features/customer/ui';
 import { ToolProgress } from '@/features/tools/chrome/ToolProgress';
+import { ToolSkeleton } from '@/features/tools/chrome/ToolSkeleton';
 import { ToolStepHeader } from '@/features/tools/chrome/ToolStepHeader';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { MySpaceRequestError } from '@/services/api/mySpace';
@@ -389,6 +390,7 @@ export function TarotReflectionScreen() {
             body="Explore your thoughts through the symbolism of tarot."
             accent={toolPalette.tealDark}
             ink={toolPalette.navy}
+            heroWash="mint"
           />
           <View style={styles.statRow}>
             <StatChip label="Spreads" value={String(options.spreads.length)} />
@@ -662,7 +664,7 @@ export function TarotReflectionScreen() {
             </View>
           ) : null}
           {fanQuery.isLoading || !displayFan ? (
-            <ActivityIndicator color={toolPalette.teal} />
+            <ToolSkeleton rows={4} />
           ) : (
             <View style={styles.fanGrid} accessibilityLabel="Facedown tarot cards">
               {displayFan.tokens.map((token, index) => {
@@ -709,7 +711,7 @@ export function TarotReflectionScreen() {
       ) : null}
 
       {step === 'results' ? (
-        <FadeInView key="results" style={styles.step}>
+        <FadeInView key="results" delayMs={60} style={styles.step}>
           <ToolStepHeader
             title={displayReading?.spread_type === 'three' ? 'Your cards' : 'Your card'}
             body={

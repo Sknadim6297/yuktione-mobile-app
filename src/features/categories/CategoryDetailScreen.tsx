@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import {
@@ -29,7 +30,8 @@ import { BottomNav, IconButton } from '@/features/customer/ui';
 import { ExpertCard, StatePanel } from '@/features/experts/ExpertsDirectoryScreen';
 import { EXPERTS_LIVE, useExpertsDirectory } from '@/features/experts/expertsDirectory';
 import { ToolTile, toolTileHeight } from '@/features/tools/ToolTile';
-import { matchesCategory, selectTools, useToolsCatalogue, websiteListed } from '@/features/tools/toolsCatalogue';
+import { matchesCategory, useToolsCatalogue, websiteListed } from '@/features/tools/toolsCatalogue';
+import { fetchExperts } from '@/services/api/catalog';
 import { brand, customer, customerFonts, shadows } from '@/theme';
 
 const PAD = 16;
@@ -61,14 +63,33 @@ export function CategoryDetailScreen() {
 
   const params = useLocalSearchParams<{ slug?: string; label?: string; tab?: string }>();
   const slug = param(params.slug);
-  const label = CATEGORY_LABELS[slug] ?? (param(params.label) || 'Category');
-  const tagline = CATEGORY_TAGLINES[slug];
   const [tab, setTab] = useState<CategoryTab>(normaliseTab(param(params.tab)));
   const [refreshing, setRefreshing] = useState(false);
 
-  const catalogue = useToolsCatalogue({ select: selectTools });
+  const catalogue = useToolsCatalogue();
+  const publishedCategories = useQuery({
+    queryKey: ['v1', 'experts', 'featured'],
+    queryFn: async () => {
+      const result = await fetchExperts({ featured: true, limit: 8 });
+      if (!result.ok) throw new Error(result.message);
+      return result;
+    },
+    enabled: EXPERTS_LIVE,
+    staleTime: 60_000,
+  });
+  const apiCategory = useMemo(() => {
+    const fromTools = catalogue.data?.exploreCategories.find((item) => item.slug === slug);
+    const fromHome = publishedCategories.data?.homepageCategories.find((item) => item.slug === slug);
+    return {
+      label: fromTools?.label || fromHome?.label || null,
+      blurb: fromHome?.blurb || null,
+    };
+  }, [catalogue.data, publishedCategories.data, slug]);
+  // Stable slug wins over a stale name passed in the URL, so a rename still shows on old links.
+  const label = apiCategory.label || CATEGORY_LABELS[slug] || param(params.label) || 'Category';
+  const tagline = apiCategory.blurb || CATEGORY_TAGLINES[slug];
   const tools = useMemo(
-    () => websiteListed(catalogue.data ?? []).filter((tool) => matchesCategory(tool, slug)),
+    () => websiteListed(catalogue.data?.tools ?? []).filter((tool) => matchesCategory(tool, slug)),
     [catalogue.data, slug],
   );
 

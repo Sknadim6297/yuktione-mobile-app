@@ -16,6 +16,7 @@ export type StartOtpVerificationInput = {
   codeDispatchConfirmed?: boolean;
   challengeId?: string;
   resendAvailableAt?: string;
+  devOtp?: string;
 };
 
 /**
@@ -32,6 +33,7 @@ export function startOtpVerificationFlow(input: StartOtpVerificationInput): void
     codeDispatchConfirmed: Boolean(input.codeDispatchConfirmed),
     challengeId: input.challengeId,
     resendAvailableAt: input.resendAvailableAt,
+    devOtp: input.devOtp,
   });
   router.push('/auth/verify-otp');
 }

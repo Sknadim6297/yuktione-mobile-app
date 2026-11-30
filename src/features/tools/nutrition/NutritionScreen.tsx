@@ -330,6 +330,7 @@ export function NutritionScreen() {
           body="Understand your nutrition and build habits that work for you."
           accent={toolPalette.tealDark}
           ink={toolPalette.navy}
+          heroWash="mint"
         />
         <SignInToSave what="calorie and nutrition tracking" />
       </CustomerPage>
@@ -372,6 +373,7 @@ export function NutritionScreen() {
               body="Understand your nutrition and build habits that work for you."
               accent={toolPalette.tealDark}
               ink={toolPalette.navy}
+              heroWash="mint"
             />
             <View style={styles.note}>
               <Ionicons name="leaf-outline" size={16} color={toolPalette.teal} />

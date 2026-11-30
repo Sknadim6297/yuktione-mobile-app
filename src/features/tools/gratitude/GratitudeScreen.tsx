@@ -158,6 +158,7 @@ export function GratitudeScreen() {
           body="Take a moment to appreciate what matters."
           accent={toolPalette.tealDark}
           ink={toolPalette.navy}
+          heroWash="mint"
         />
         <SignInToSave what="gratitude entry" />
       </CustomerPage>
@@ -272,6 +273,7 @@ export function GratitudeScreen() {
               body="Take a moment to appreciate what matters."
               accent={toolPalette.tealDark}
               ink={toolPalette.navy}
+              heroWash="mint"
             />
             <View style={styles.welcomeNote}>
               <Ionicons name="lock-closed-outline" size={16} color={toolPalette.teal} />

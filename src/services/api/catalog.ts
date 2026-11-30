@@ -37,15 +37,27 @@ export type ApiTool = {
   card_description?: string;
   /** Description the website catalogue searches (name + this + category label). */
   catalogue_description?: string | null;
-  /** Website catalogue category (ExploreCatalog::CATEGORIES), not the DB tool category. */
+  /** Website /tools category key (mental-wellness, investments, …). */
   explore_category?: { slug: string; label: string } | null;
+  /** All Categories / Explore hub key used by /categories/{slug}. */
+  hub_category?: { slug: string; label?: string | null } | null;
+  availability?: string;
+  availability_state?: 'available' | 'pending' | string;
 };
 
-/** Category chip on the website /tools page. */
+/** Category chip on the website /tools page (CategoryCatalog tools map). */
 export type ApiExploreCategory = {
   slug: string;
   label: string;
   icon?: string | null;
+};
+
+/** Homepage "Explore by Need" card (services.show_on_homepage). */
+export type ApiHomepageCategory = {
+  slug: string;
+  label: string;
+  image_url?: string | null;
+  blurb?: string | null;
 };
 
 export type ApiExpert = {
@@ -198,6 +210,7 @@ export async function fetchExperts(params?: {
       ok: true;
       experts: ApiExpert[];
       categories: ApiExpertCategory[];
+      homepageCategories: ApiHomepageCategory[];
       /** Website experience filter buckets, key → label (e.g. "2-4" → "2–4 years"). */
       experienceBuckets: Record<string, string>;
       /** Filtered total and paging; null for `featured` requests. */
@@ -217,6 +230,7 @@ export async function fetchExperts(params?: {
     status: string;
     experts: ApiExpert[];
     categories?: ApiExpertCategory[];
+    homepage_categories?: ApiHomepageCategory[];
     experience_buckets?: Record<string, string>;
     meta?: ApiExpertsMeta | null;
   }>(`/experts${qs ? `?${qs}` : ''}`, false, 'v1');
@@ -225,6 +239,7 @@ export async function fetchExperts(params?: {
     ok: true,
     experts: result.data.experts ?? [],
     categories: result.data.categories ?? [],
+    homepageCategories: result.data.homepage_categories ?? [],
     experienceBuckets: result.data.experience_buckets ?? {},
     meta: result.data.meta ?? null,
   };

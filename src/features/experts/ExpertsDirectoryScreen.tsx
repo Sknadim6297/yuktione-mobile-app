@@ -94,7 +94,10 @@ export function ExpertsDirectoryScreen() {
   const { data, hasNextPage, isFetchingNextPage, fetchNextPage } = directory;
   const firstPage = data?.pages[0];
 
-  const categories = useMemo(() => firstPage?.categories ?? [], [firstPage]);
+  const categories = useMemo(() => {
+    const homepage = firstPage?.homepageCategories ?? [];
+    return homepage.length > 0 ? homepage : (firstPage?.categories ?? []);
+  }, [firstPage]);
   const buckets = useMemo(() => firstPage?.experienceBuckets ?? {}, [firstPage]);
   const loaded = useMemo(() => {
     const seen = new Set<number>();

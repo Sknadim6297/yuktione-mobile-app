@@ -257,6 +257,7 @@ export function SkillsStrengthsScreen() {
             body="Understand what you do well and where you can grow."
             accent={toolPalette.tealDark}
             ink={toolPalette.navy}
+            heroWash="mint"
           />
           <View style={styles.statRow}>
             <StatChip label="Questions" value={String(options.question_count)} />

@@ -8,12 +8,54 @@ import {
   fieldErrorsFromZod,
   loginSchema,
 } from '@/features/professional/setup/schema';
+import { loginProfessional } from '@/services/api/professionalAuth';
 import { brand, customerFonts } from '@/theme';
 
 export default function ProfessionalLoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [pending, setPending] = useState(false);
+
+  const completeLogin = async (forceLogin = false) => {
+    setPending(true);
+    try {
+      const outcome = await loginProfessional({ email, password, forceLogin });
+      if (outcome.kind === 'confirm_logout') {
+        Alert.alert('Already signed in elsewhere', outcome.message, [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Continue here',
+            onPress: () => {
+              void completeLogin(true);
+            },
+          },
+        ]);
+        return;
+      }
+      if (outcome.kind === 'deactivated') {
+        Alert.alert('Account deactivated', outcome.message);
+        return;
+      }
+      if (outcome.kind === 'error') {
+        Alert.alert('Sign-in failed', outcome.message);
+        return;
+      }
+
+      const status = outcome.data.application_status;
+      if (status === 'accepted') {
+        router.replace('/professional/dashboard');
+        return;
+      }
+      if (status === 'rejected') {
+        router.replace('/professional/status/rejected');
+        return;
+      }
+      router.replace('/professional/status/pending');
+    } finally {
+      setPending(false);
+    }
+  };
 
   const onSubmit = () => {
     const parsed = loginSchema.safeParse({ email, password });
@@ -21,19 +63,15 @@ export default function ProfessionalLoginScreen() {
       setErrors(fieldErrorsFromZod(parsed.error));
       return;
     }
-
     setErrors({});
-    Alert.alert(
-      'Sign-in unavailable',
-      'Professional login uses the future /api/v1 Sanctum endpoints. The website currently authenticates professionals with session cookies, which mobile cannot reuse. No fake login was performed.',
-    );
+    void completeLogin(false);
   };
 
   return (
     <AuthShell
       headline="Welcome back to your"
       accent="practice."
-      points={['Manage sessions & clients', 'Track earnings']}
+      points={['Manage sessions & clients', 'Track your schedule']}
       badge="PROFESSIONAL"
       title="Professional login"
       lead="Sign in to continue"
@@ -44,15 +82,15 @@ export default function ProfessionalLoginScreen() {
             <Text style={styles.link}>New here? Apply to join</Text>
           </Pressable>
           <Pressable onPress={() => router.push('/professional/status/pending')}>
-            <Text style={styles.linkMuted}>View pending status screen</Text>
+            <Text style={styles.linkMuted}>View application status</Text>
           </Pressable>
         </>
       }
     >
       <InfoBanner
-        tone="warning"
-        title="API not connected"
-        message="Validation matches website rules (email + password min 6). Authentication will not succeed until mobile APIs exist."
+        tone="info"
+        title="Secure professional sign-in"
+        message="Uses the same professional accounts as the website. Pending applications can sign in to check status."
       />
       <FormInput
         label="Email"
@@ -75,7 +113,7 @@ export default function ProfessionalLoginScreen() {
         error={errors.password}
         placeholder="Minimum 6 characters"
       />
-      <PrimaryButton label="Sign in" onPress={onSubmit} />
+      <PrimaryButton label={pending ? 'Signing in…' : 'Sign in'} onPress={onSubmit} loading={pending} disabled={pending} />
     </AuthShell>
   );
 }

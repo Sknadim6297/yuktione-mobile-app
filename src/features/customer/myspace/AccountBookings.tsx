@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatInr, formatWeekdayDate } from '@/features/customer/content';
 import { useAccountScope, useMyBookings } from '@/features/customer/myspace/accountData';
 import { Avatar, Card, EmptyNote, myspace } from '@/features/customer/myspace/parts';
 import { ChipRow } from '@/features/customer/ui';
+import { cancelBooking } from '@/services/api/booking';
 import type { MyBooking, StatusTone } from '@/services/api/mySpace';
 import { openWebsitePath } from '@/services/website/openWebsite';
 import { customer, customerFonts } from '@/theme';
@@ -41,13 +42,45 @@ function Badge({ label, tone }: { label: string; tone: StatusTone }) {
   );
 }
 
-function AccountBookingCard({ booking }: { booking: MyBooking }) {
+function AccountBookingCard({
+  booking,
+  canCancel,
+  onCancelled,
+}: {
+  booking: MyBooking;
+  canCancel: boolean;
+  onCancelled: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
   const expertName = booking.professional?.name ?? 'YuktiOne professional';
   const when = booking.next_session ?? { date: booking.booking_date, time_slot: booking.time_slot };
   const service = [booking.service_name, humanize(booking.plan_type), humanize(booking.session_type)]
     .filter(Boolean)
     .join(' · ');
   const payment = humanize(booking.payment_status ?? booking.paid_status);
+
+  const requestCancel = () => {
+    Alert.alert(
+      'Cancel appointment?',
+      'This releases your time slot. Refund rules are handled by YuktiOne support if a payment was taken.',
+      [
+        { text: 'Keep booking', style: 'cancel' },
+        {
+          text: 'Cancel appointment',
+          style: 'destructive',
+          onPress: () => {
+            setBusy(true);
+            void cancelBooking(booking.id)
+              .then(() => onCancelled())
+              .catch((error: unknown) => {
+                Alert.alert('Could not cancel', error instanceof Error ? error.message : 'Please try again.');
+              })
+              .finally(() => setBusy(false));
+          },
+        },
+      ],
+    );
+  };
 
   return (
     <View style={styles.booking}>
@@ -85,6 +118,20 @@ function AccountBookingCard({ booking }: { booking: MyBooking }) {
         </Text>
         {payment ? <Badge label={`Payment: ${payment}`} tone={paymentTone(booking.payment_status)} /> : null}
       </View>
+      {canCancel ? (
+        <Pressable
+          accessibilityRole="button"
+          disabled={busy}
+          onPress={requestCancel}
+          style={styles.cancelBtn}
+        >
+          {busy ? (
+            <ActivityIndicator color={customer.danger} />
+          ) : (
+            <Text style={styles.cancelText}>Cancel appointment</Text>
+          )}
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -152,7 +199,12 @@ export function AccountBookings() {
       ) : (
         <>
           {bookings.map((booking) => (
-            <AccountBookingCard key={booking.id} booking={booking} />
+            <AccountBookingCard
+              key={booking.id}
+              booking={booking}
+              canCancel={scope === 'upcoming'}
+              onCancelled={() => void query.refetch()}
+            />
           ))}
           {query.hasNextPage ? (
             <Pressable
@@ -169,7 +221,7 @@ export function AccountBookings() {
             </Pressable>
           ) : null}
           <Text style={myspace.meta}>
-            Joining, rescheduling and documents are handled on the website for now.
+            Joining, rescheduling and documents are handled on the website for now. Cancellation is available here for upcoming sessions.
           </Text>
         </>
       )}
@@ -203,4 +255,13 @@ const styles = StyleSheet.create({
     borderColor: customer.teal,
   },
   moreText: { fontFamily: customerFonts.bold, fontSize: 13, color: customer.teal },
+  cancelBtn: {
+    alignItems: 'center',
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: customer.pink,
+    backgroundColor: customer.white,
+  },
+  cancelText: { fontFamily: customerFonts.bold, fontSize: 13, color: customer.danger },
 });

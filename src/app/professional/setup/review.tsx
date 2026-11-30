@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader } from '@/components/common/AppHeader';
 import { InfoBanner } from '@/components/common/InfoBanner';
@@ -12,6 +12,7 @@ import {
   fieldErrorsFromZod,
   professionalSetupSchema,
 } from '@/features/professional/setup/schema';
+import { openWebsitePath } from '@/services/website/openWebsite';
 import { colors, radius, spacing, typography } from '@/theme';
 
 function Row({ label, value }: { label: string; value: string }) {
@@ -23,6 +24,11 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
+/**
+ * Review step. ID proof + qualification documents are required by the website API.
+ * Until native document pickers are wired into this form, submission opens the website
+ * with the verified email so the applicant can finish uploads there. Auto-approve never happens.
+ */
 export default function SetupReviewScreen() {
   const { values } = useSetupForm();
   const [errors, setErrors] = useState<string[]>([]);
@@ -35,16 +41,11 @@ export default function SetupReviewScreen() {
     }
 
     setErrors([]);
-    Alert.alert(
-      'Application not submitted',
-      'Your details are valid locally, but mobile registration APIs and required document uploads are not available yet. Opening the pending-status screen for UI review only.',
-      [
-        {
-          text: 'View pending status',
-          onPress: () => router.replace('/professional/status/pending'),
-        },
-      ],
-    );
+    void openWebsitePath('professionalRegister', {
+      title: 'Upload documents to finish',
+      message:
+        'Your details are ready. YuktiOne still requires ID proof and qualification documents before an application can be submitted for admin review. Finish document upload on the website — the app will not auto-approve.',
+    });
   };
 
   return (
@@ -54,8 +55,8 @@ export default function SetupReviewScreen() {
 
       <InfoBanner
         tone="warning"
-        title="No server submission"
-        message="Website creates professionals with status pending after OTP + documents. This mobile build validates fields only."
+        title="Documents required before submission"
+        message="Native multipart registration is live on the API. This screen still opens the website for ID proof and qualification uploads until mobile file pickers are attached to the draft."
       />
 
       <View style={styles.card}>
@@ -68,22 +69,16 @@ export default function SetupReviewScreen() {
         <Row label="Additional education" value={values.education2} />
         <Row label="Experience" value={values.experience} />
         <Row label="Service" value={values.specialization} />
-        <Row label="Starting price" value={values.starting_price} />
         <Row label="Comments" value={values.comments} />
-        <Row label="Documents" value="Deferred pending upload audit" />
       </View>
 
       {errors.length > 0 ? (
-        <InfoBanner
-          tone="error"
-          title="Please fix missing fields"
-          message={errors.join(' ')}
-        />
+        <InfoBanner tone="error" title="Please fix missing fields" message={errors.join(' ')} />
       ) : null}
 
       <View style={styles.actions}>
         <Button title="Back" variant="ghost" onPress={() => router.back()} />
-        <Button title="Submit application" onPress={onSubmit} />
+        <Button title="Finish on website" onPress={onSubmit} />
       </View>
     </Screen>
   );
@@ -110,13 +105,15 @@ const styles = StyleSheet.create({
   },
   rowLabel: {
     ...typography.caption,
-    color: colors.text.muted,
+    color: colors.text.secondary,
   },
   rowValue: {
     ...typography.body,
     color: colors.text.primary,
   },
   actions: {
+    flexDirection: 'row',
     gap: spacing.md,
+    justifyContent: 'space-between',
   },
 });

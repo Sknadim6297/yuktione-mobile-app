@@ -79,7 +79,17 @@ function ExpertRow({
       </View>
       <View style={styles.expertSide}>
         <Text style={styles.specialty}>{expert.specialty}</Text>
-        <Pressable style={styles.bookNow} onPress={onBook ?? (() => router.push({ pathname: '/booking/[expertId]', params: { expertId: expert.id } }))}>
+        <Pressable
+          style={styles.bookNow}
+          onPress={
+            onBook ??
+            (() =>
+              router.push({
+                pathname: '/experts/book/[id]',
+                params: { id: String(expert.id) },
+              }))
+          }
+        >
           <Text style={styles.bookNowText}>Book Now</Text>
         </Pressable>
       </View>
@@ -87,6 +97,7 @@ function ExpertRow({
   );
 }
 
+/** @deprecated Prefer /experts/book/[id]. Kept only for FRONTEND_ONLY preview builds. */
 export function BookSessionScreen({ expertId, initialSession }: { expertId: string; initialSession?: string }) {
   const liveEnabled = !FRONTEND_ONLY && isApiConfigured();
   const expertQuery = useQuery({
@@ -96,7 +107,7 @@ export function BookSessionScreen({ expertId, initialSession }: { expertId: stri
       if (!result.ok) throw new Error(result.message);
       return mapExpertCard(result.expert);
     },
-    enabled: liveEnabled && Boolean(expertId),
+    enabled: FRONTEND_ONLY && liveEnabled && Boolean(expertId),
   });
   const expert = expertQuery.data;
   const [session, setSession] = useState<SessionTypeId>(initialSession === 'audio' || initialSession === 'chat' ? initialSession : 'video');
@@ -107,6 +118,21 @@ export function BookSessionScreen({ expertId, initialSession }: { expertId: stri
   const [time, setTime] = useState<string>(TIME_SLOTS[0] ?? '10:00 AM');
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | undefined>();
+
+  // Production / API mode: never run the local TIME_SLOTS preview flow.
+  if (!FRONTEND_ONLY) {
+    if (expertId) {
+      router.replace({ pathname: '/experts/book/[id]', params: { id: expertId } });
+    } else {
+      router.replace('/(tabs)/experts');
+    }
+    return (
+      <CustomerPage onBack={() => router.back()}>
+        <ActivityIndicator color={customer.teal} />
+      </CustomerPage>
+    );
+  }
+
   if (expertQuery.isLoading) {
     return (
       <CustomerPage onBack={() => router.back()}>
@@ -347,7 +373,7 @@ export function BookingConfirmedScreen({ bookingId }: { bookingId?: string }) {
         <View style={{ flex: 1 }}><TealButton label="Join Session" disabled={!paid} onPress={() => Alert.alert('Session locked', 'Join opens 5 minutes before the start time after payment is verified.')} /></View>
       </View>
       <View style={styles.sessionRow}>
-        <View style={{ flex: 1 }}><OutlineButton label="Reschedule" onPress={() => router.push({ pathname: '/booking/[expertId]', params: { expertId: expert.id } })} /></View>
+        <View style={{ flex: 1 }}><OutlineButton label="Reschedule" onPress={() => router.push({ pathname: '/experts/book/[id]', params: { id: String(expert.id) } })} /></View>
         <View style={{ flex: 1 }}><OutlineButton label="Cancel Booking" onPress={() => { customerActions.cancelBooking(booking.id); router.replace('/(tabs)/bookings'); }} /></View>
       </View>
       <OutlineButton
@@ -435,7 +461,7 @@ function BookingCard({
             <OutlineButton
               label="Reschedule"
               onPress={() =>
-                router.push({ pathname: '/booking/[expertId]', params: { expertId: expert.id } })
+                router.push({ pathname: '/experts/book/[id]', params: { id: String(expert.id) } })
               }
             />
           </View>
@@ -504,7 +530,8 @@ export function MyBookingsScreen() {
       <Heading>My Bookings</Heading>
       <Subtitle>Sessions booked with YuktiOne experts on your account.</Subtitle>
       <AccountBookings />
-      <DeviceBookings />
+      {/* Device-local preview bookings are not shown in production — server records only. */}
+      {FRONTEND_ONLY ? <DeviceBookings /> : null}
       <Pressable style={styles.bookBanner} onPress={() => router.push('/(tabs)/experts')}>
         <Ionicons name="calendar-outline" size={22} color={customer.teal} />
         <View style={{ flex: 1 }}>

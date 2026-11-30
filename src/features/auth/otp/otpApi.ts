@@ -10,6 +10,10 @@ import {
   sendRegistrationOtp,
   verifyRegistrationOtp,
 } from '@/services/api/auth';
+import {
+  sendProfessionalRegistrationOtp,
+  verifyProfessionalRegistrationOtp,
+} from '@/services/api/professionalAuth';
 
 export type OtpApiResult<T> =
   | { ok: true; data: T }
@@ -40,11 +44,26 @@ export async function requestOtpSend(input: {
     };
   }
 
+  if (input.role === 'professional' && input.purpose === 'professional_registration_email') {
+    const result = await sendProfessionalRegistrationOtp(input.email);
+    if (!result.ok) {
+      return { ok: false, message: result.error.message ?? 'Could not send code.' };
+    }
+    const resendAvailableAt = new Date(Date.now() + 60_000).toISOString();
+    return {
+      ok: true,
+      data: {
+        resendAvailableAt,
+        expiresAt: new Date(Date.now() + 10 * 60_000).toISOString(),
+      },
+    };
+  }
+
   if (input.role !== 'customer' || input.purpose !== 'customer_registration_email') {
     return {
       ok: false,
       unavailable: true,
-      message: 'Only customer registration OTP is connected in Phase 1.',
+      message: 'OTP is only available for customer or professional registration.',
     };
   }
 
@@ -77,11 +96,28 @@ export async function requestOtpVerify(input: {
     };
   }
 
+  if (
+    input.context.role === 'professional' &&
+    input.context.purpose === 'professional_registration_email'
+  ) {
+    const verified = await verifyProfessionalRegistrationOtp(input.context.email, input.code);
+    if (!verified.ok) {
+      return { ok: false, message: verified.error.message ?? 'Invalid code.' };
+    }
+    return {
+      ok: true,
+      data: {
+        nextStep: 'pending_review',
+        message: verified.data.message,
+      },
+    };
+  }
+
   if (input.context.role !== 'customer') {
     return {
       ok: false,
       unavailable: true,
-      message: 'Only customer registration OTP is connected in Phase 1.',
+      message: 'OTP is only available for customer or professional registration.',
     };
   }
 

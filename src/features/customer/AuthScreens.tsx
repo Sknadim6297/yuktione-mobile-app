@@ -257,6 +257,7 @@ export function SignUpScreen() {
         purpose: 'customer_registration_email',
         codeDispatchConfirmed: true,
         resendAvailableAt: new Date(Date.now() + 60_000).toISOString(),
+        devOtp: otp.devOtp,
       });
     } catch {
       setNotice({ tone: 'error', message: 'Something went wrong. Please try again.' });

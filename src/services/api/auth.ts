@@ -48,6 +48,8 @@ export type AuthStatusResponse = {
   user_id?: number;
   redirect_url?: string;
   registered_email?: string;
+  /** Present only when the local server mailer is "log" and cannot deliver email. */
+  dev_otp?: string;
 };
 
 function deviceName(): string {
@@ -197,7 +199,7 @@ export async function saveCustomerLead(input: {
 }
 
 export async function sendRegistrationOtp(email: string): Promise<
-  | { ok: true; message: string }
+  | { ok: true; message: string; devOtp?: string }
   | { ok: false; message: string }
 > {
   const result = await apiRequest<AuthStatusResponse>({
@@ -211,7 +213,11 @@ export async function sendRegistrationOtp(email: string): Promise<
   if (!result.ok) {
     return { ok: false, message: messageFromResult(result) };
   }
-  return { ok: true, message: result.data.message ?? 'OTP sent.' };
+  return {
+    ok: true,
+    message: result.data.message ?? 'OTP sent.',
+    devOtp: result.data.dev_otp,
+  };
 }
 
 export async function verifyRegistrationOtp(input: {

@@ -65,3 +65,56 @@ export async function updateProfile(
     message: result.data.message ?? 'Profile updated successfully',
   };
 }
+
+/** Multipart upload to the same public/uploads/profiles path as the website. */
+export async function uploadProfileImage(
+  uri: string,
+  fileName = 'profile.jpg',
+  mimeType = 'image/jpeg',
+): Promise<
+  | { ok: true; user: ApiUser; message: string }
+  | { ok: false; message: string; status: number }
+> {
+  const { APP_CONFIG, buildVersionedApiUrl, isApiConfigured } = await import('@/constants');
+  const { getAuthToken } = await import('@/services/api/tokenStorage');
+
+  if (!isApiConfigured()) {
+    return { ok: false, message: 'API base URL is not configured.', status: 0 };
+  }
+
+  const form = new FormData();
+  form.append('profile_image', {
+    uri,
+    name: fileName,
+    type: mimeType,
+  } as unknown as Blob);
+
+  const token = await getAuthToken();
+  const response = await fetch(buildVersionedApiUrl('/profile/image'), {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: form,
+  });
+  const payload = (await response.json().catch(() => ({}))) as {
+    status?: string;
+    message?: string;
+    user?: ApiUser;
+    errors?: Record<string, string[]>;
+  };
+  if (!response.ok || !payload.user) {
+    const firstField = payload.errors ? Object.values(payload.errors)[0]?.[0] : undefined;
+    return {
+      ok: false,
+      message: firstField ?? payload.message ?? `Upload failed (${APP_CONFIG.apiBaseUrl}).`,
+      status: response.status,
+    };
+  }
+  return {
+    ok: true,
+    user: payload.user,
+    message: payload.message ?? 'Profile image updated successfully',
+  };
+}

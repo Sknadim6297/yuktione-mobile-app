@@ -16,6 +16,7 @@ import { requestOtpResend, requestOtpVerify } from '@/features/auth/otp/otpApi';
 import type { OtpFlowContext } from '@/features/auth/otp/types';
 import { useCountdownDeadline } from '@/features/auth/otp/useCountdownDeadline';
 import { getSelectedAuthRole } from '@/features/auth/roleStore';
+import { rememberVerifiedProfessionalEmail } from '@/features/professional/setup/verifiedEmailStore';
 import { brand, customerFonts, motion } from '@/theme';
 
 type Notice = { tone: 'error' | 'success' | 'info'; message: string };
@@ -88,8 +89,15 @@ export function OtpVerificationScreen() {
       }
 
       setCode('');
+      const nextRole = context.role;
+      const verifiedEmail = context.email;
       clearOtpFlowContext();
-      router.replace('/auth/set-password');
+      if (nextRole === 'professional') {
+        rememberVerifiedProfessionalEmail(verifiedEmail);
+        router.replace('/professional/setup');
+      } else {
+        router.replace('/auth/set-password');
+      }
     } catch {
       setNotice({ tone: 'error', message: 'Could not verify the code. Please try again.' });
     } finally {
@@ -147,7 +155,11 @@ export function OtpVerificationScreen() {
     <AuthShell
       badge="VERIFY EMAIL"
       title="Enter 6-digit code"
-      lead="We've emailed a verification code to"
+      lead={
+        context.devOtp
+          ? 'This local server is not sending email. Use this test code:'
+          : "We've emailed a verification code to"
+      }
       onBack={handleBack}
       footer={
         <View style={styles.resendWrap}>
@@ -173,6 +185,12 @@ export function OtpVerificationScreen() {
       }
     >
       <AuthSteps current={2} />
+
+      {context.devOtp ? (
+        <Text style={styles.devCode} accessibilityLabel={`Local test code ${context.devOtp}`}>
+          {context.devOtp}
+        </Text>
+      ) : null}
 
       <View style={styles.emailRow}>
         <Text style={styles.email} numberOfLines={1} accessibilityLabel={`Email ${context.email}`}>
@@ -211,6 +229,13 @@ export function OtpVerificationScreen() {
 }
 
 const styles = StyleSheet.create({
+  devCode: {
+    fontFamily: customerFonts.bold,
+    fontSize: 28,
+    letterSpacing: 6,
+    textAlign: 'center',
+    color: brand.plum,
+  },
   emailRow: {
     flexDirection: 'row',
     alignItems: 'center',

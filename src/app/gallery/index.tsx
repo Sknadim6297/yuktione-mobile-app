@@ -1,7 +1,8 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Screen } from '@/components/ui';
+import { FRONTEND_ONLY } from '@/constants/frontendOnly';
 import {
   openTourScreen,
   SCREEN_TOUR,
@@ -13,6 +14,10 @@ import { colors, fontFamilies, radius, spacing } from '@/theme';
  * Frontend-only screen list — tap any row to open that UI.
  */
 export default function ScreenGalleryRoute() {
+  if (!FRONTEND_ONLY) {
+    return <Redirect href="/(tabs)/home" />;
+  }
+
   unlockUiPreview();
 
   return (

@@ -26,6 +26,14 @@ const SLUG_ICONS: Record<string, { icon: IconName; tint: string; ink: string }> 
     ink: '#C3196B',
   },
   'tarot-reflection': { icon: 'moon-outline', tint: '#F6EEF9', ink: '#7B3F96' },
+  'monthly-money-planner': { icon: 'wallet-outline', tint: '#F8F0E6', ink: '#B87333' },
+  'net-worth-calculator': { icon: 'pie-chart-outline', tint: '#F8F0E6', ink: '#B87333' },
+  'emergency-fund-calculator': { icon: 'shield-checkmark-outline', tint: '#F8F0E6', ink: '#B87333' },
+  'financial-goal-calculator': { icon: 'flag-outline', tint: '#F8F0E6', ink: '#B87333' },
+  'debt-emi-calculator': { icon: 'card-outline', tint: '#F8F0E6', ink: '#B87333' },
+  'retirement-calculator': { icon: 'heart-outline', tint: '#F8F0E6', ink: '#B87333' },
+  'inflation-calculator': { icon: 'trending-up-outline', tint: '#F8F0E6', ink: '#B87333' },
+  'savings-investment-calculator': { icon: 'cash-outline', tint: '#F8F0E6', ink: '#B87333' },
 };
 
 const CATEGORY_TINT: Record<string, { tint: string; ink: string }> = {

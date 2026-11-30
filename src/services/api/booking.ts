@@ -153,3 +153,11 @@ export async function submitBookingAnswers(bookingId: number, answers: BookingAn
   const data = unwrap(await apiClient.post<{ message?: string }>(`/bookings/${bookingId}/answers`, { answers }));
   return data.message ?? 'Thank you, your answers were shared with your expert.';
 }
+
+/** Cancel upcoming timedates for an owned consultation booking (releases slots). */
+export async function cancelBooking(bookingId: number, reason?: string): Promise<{ released_slots: number }> {
+  const data = unwrap(
+    await apiClient.post<{ released_slots?: number }>(`/bookings/${bookingId}/cancel`, reason ? { reason } : {}),
+  );
+  return { released_slots: data.released_slots ?? 0 };
+}

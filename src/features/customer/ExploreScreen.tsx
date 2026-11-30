@@ -34,7 +34,7 @@ import {
   type ApiTool,
 } from '@/services/api/catalog';
 import { resolveImageUrl, websiteImage } from '@/services/media/imageUrl';
-import { selectTools, useToolsCatalogue } from '@/features/tools/toolsCatalogue';
+import { matchesCategory, selectTools, useToolsCatalogue, websiteListed } from '@/features/tools/toolsCatalogue';
 import { customer, customerFonts, shadows } from '@/theme';
 
 const LIVE = !FRONTEND_ONLY && isApiConfigured();
@@ -93,6 +93,8 @@ export function ExploreScreen() {
       return result;
     },
     enabled: LIVE,
+    staleTime: 60_000,
+    refetchOnMount: 'always',
   });
 
   const experts = useQuery({
@@ -107,7 +109,7 @@ export function ExploreScreen() {
 
   const tools = useToolsCatalogue({
     select: selectTools,
-    enabled: LIVE && tab === 'tools' && slug === null,
+    enabled: LIVE && tab === 'tools',
   });
 
   const programmes = useQuery({
@@ -120,10 +122,12 @@ export function ExploreScreen() {
     enabled: LIVE && tab === 'programmes',
   });
 
-  const categories = useMemo(
-    () => (directory.data?.categories ?? []).filter((item) => item.slug && item.label),
-    [directory.data],
-  );
+  const categories = useMemo(() => {
+    // Same published homepage categories as Home and the website (services.show_on_homepage).
+    const homepage = directory.data?.homepageCategories ?? [];
+    const source = homepage.length > 0 ? homepage : (directory.data?.categories ?? []);
+    return source.filter((item) => item.slug && item.label);
+  }, [directory.data]);
 
   const selectCategory = useCallback((next: ApiExpertCategory) => {
     setCategory((current) => (current?.slug === next.slug ? null : { slug: next.slug, label: next.label }));
@@ -466,23 +470,28 @@ function ToolsPanel({
 }) {
   const columns = columnsFor(width);
   const cardWidth = tileWidth(width, columns);
-  const ranked = useMemo(() => rankTools(query.data ?? []), [query.data]);
-
-  if (category) {
-    return (
-      <StateCard
-        icon="information-circle-outline"
-        title={`Tools aren't grouped by ${category.label}`}
-        body="YuktiOne tools are organised in their own groups, not by these categories, so we don't filter them here."
-        primary={{ label: 'Browse all tools', onPress: () => router.push('/(tabs)/tools') }}
-        secondary={{ label: 'Clear category', onPress: onClear }}
-      />
+  const ranked = useMemo(() => {
+    const listed = websiteListed(query.data ?? []).filter((tool) =>
+      matchesCategory(tool, category?.slug ?? ''),
     );
-  }
+    return rankTools(listed);
+  }, [query.data, category?.slug]);
+
   if (query.isPending) return <ListSkeleton count={columns * 2} width={cardWidth} height={230} columns={columns} />;
   if (query.isError) return <ErrorState what="tools" onRetry={() => void query.refetch()} />;
   if (ranked.length === 0) {
-    return <StateCard icon="grid-outline" title="No tools yet" body="Tools will appear here once they're published." />;
+    return (
+      <StateCard
+        icon="grid-outline"
+        title={category ? `No ${category.label} tools yet` : 'No tools yet'}
+        body={
+          category
+            ? 'Published tools for this category will appear here.'
+            : "Tools will appear here once they're published."
+        }
+        primary={category ? { label: 'Clear category', onPress: onClear } : undefined}
+      />
+    );
   }
 
   const shown = ranked.slice(0, TOOL_PREVIEW);

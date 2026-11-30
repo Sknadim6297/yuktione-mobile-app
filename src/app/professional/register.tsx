@@ -1,20 +1,23 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text } from 'react-native';
 
+import { InfoBanner } from '@/components/common/InfoBanner';
 import { AuthShell, FormInput, PrimaryButton } from '@/components/brand';
 import { startOtpVerificationFlow } from '@/features/auth/otp/startOtpVerificationFlow';
 import {
   fieldErrorsFromZod,
   registerEmailSchema,
 } from '@/features/professional/setup/schema';
+import { sendProfessionalRegistrationOtp } from '@/services/api/professionalAuth';
 import { brand, customerFonts } from '@/theme';
 
 export default function ProfessionalRegisterScreen() {
   const [email, setEmail] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [pending, setPending] = useState(false);
 
-  const onContinue = () => {
+  const onContinue = async () => {
     const parsed = registerEmailSchema.safeParse({ email });
     if (!parsed.success) {
       setErrors(fieldErrorsFromZod(parsed.error));
@@ -22,12 +25,24 @@ export default function ProfessionalRegisterScreen() {
     }
 
     setErrors({});
-    startOtpVerificationFlow({
-      role: 'professional',
-      email: parsed.data.email,
-      purpose: 'professional_registration_email',
-      codeDispatchConfirmed: false,
-    });
+    setPending(true);
+    try {
+      const result = await sendProfessionalRegistrationOtp(parsed.data.email);
+      if (!result.ok) {
+        Alert.alert('Could not send code', result.error.message ?? 'Try again.');
+        return;
+      }
+
+      startOtpVerificationFlow({
+        role: 'professional',
+        email: parsed.data.email,
+        purpose: 'professional_registration_email',
+        codeDispatchConfirmed: true,
+        resendAvailableAt: new Date(Date.now() + 60_000).toISOString(),
+      });
+    } finally {
+      setPending(false);
+    }
   };
 
   return (
@@ -45,8 +60,13 @@ export default function ProfessionalRegisterScreen() {
         </Pressable>
       }
     >
+      <InfoBanner
+        tone="info"
+        title="Same review process as the website"
+        message="Applications stay pending until an admin approves. Document uploads are required before submission."
+      />
       <FormInput
-        label="Email address"
+        label="Email"
         icon="mail-outline"
         autoCapitalize="none"
         keyboardType="email-address"
@@ -56,7 +76,14 @@ export default function ProfessionalRegisterScreen() {
         error={errors.email}
         placeholder="you@example.com"
       />
-      <PrimaryButton label="Continue" onPress={onContinue} />
+      <PrimaryButton
+        label={pending ? 'Sending…' : 'Send verification code'}
+        onPress={() => {
+          void onContinue();
+        }}
+        loading={pending}
+        disabled={pending}
+      />
     </AuthShell>
   );
 }

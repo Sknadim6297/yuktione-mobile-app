@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppHeader } from '@/components/common/AppHeader';
@@ -13,11 +13,17 @@ import {
   basicDetailsSchema,
   fieldErrorsFromZod,
 } from '@/features/professional/setup/schema';
+import { takeVerifiedProfessionalEmail } from '@/features/professional/setup/verifiedEmailStore';
 import { spacing } from '@/theme';
 
 export default function SetupBasicScreen() {
-  const { values, updateValues, emailReadyForSetup } = useSetupForm();
+  const { values, updateValues, emailReadyForSetup, setEmailFromOtpFlow } = useSetupForm();
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    const email = takeVerifiedProfessionalEmail();
+    if (email) setEmailFromOtpFlow(email);
+  }, [setEmailFromOtpFlow]);
 
   const onNext = () => {
     const parsed = basicDetailsSchema.safeParse(values);
