@@ -5,6 +5,7 @@ import {
   ActivityIndicator,
   Alert,
   BackHandler,
+  Image,
   KeyboardAvoidingView,
   LayoutAnimation,
   Platform,
@@ -14,48 +15,46 @@ import {
   TextInput,
   UIManager,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
   useSharedValue,
-  withSequence,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
 
-import { BrandGradient } from '@/components/brand';
 import { FadeInView, PressableScale } from '@/components/motion';
-import { RemoteImage } from '@/features/customer/home/media';
 import {
+  formatStamp,
   newCompletionKey,
   useAccountScope,
   usePsychologyOptions,
   useSaveEntry,
+  useToolHistory,
 } from '@/features/customer/myspace/accountData';
 import { SignInToSave } from '@/features/customer/myspace/AccountTools';
 import { CustomerPage, IconButton } from '@/features/customer/ui';
 import { ToolProgress } from '@/features/tools/chrome/ToolProgress';
-import { ToolStepHeader } from '@/features/tools/chrome/ToolStepHeader';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { saveGratitudeEntry } from '@/services/api/mySpace';
-import { resolveImageUrl } from '@/services/media/imageUrl';
+import { saveGratitudeEntry, type GratitudeEntry } from '@/services/api/mySpace';
 import { customerFonts, motion, shadows, toolPalette } from '@/theme';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
-type Step = 'welcome' | 'cards' | 'review' | 'success';
+const HERO = require('../../../../assets/illustrations/tools/gratitude-journal-hero-3d.jpg');
+const SUCCESS_ART = require('../../../../assets/illustrations/tools/gratitude-journal-success-3d.jpg');
 
-const STEPS = [
-  { id: 'welcome', label: 'Start' },
+type Step = 'welcome' | 'cards' | 'review' | 'success' | 'history';
+
+const FLOW_STEPS = [
   { id: 'cards', label: 'Cards' },
   { id: 'review', label: 'Review' },
   { id: 'success', label: 'Done' },
 ] as const;
-
-const ILLUSTRATION = 'frontend/assets/img/tools-illustrations/mindfulness-calm-3d.webp';
 
 const CARD_VISUAL: Record<string, { icon: keyof typeof Ionicons.glyphMap; tint: string; ink: string }> = {
   'something-good-today': { icon: 'sunny-outline', tint: '#FFF6DE', ink: '#B8860B' },
@@ -74,43 +73,69 @@ function answeredEntries(answers: Record<string, string>): [string, string][] {
     .filter(([, value]) => value.length > 0);
 }
 
+function progressId(step: Step): (typeof FLOW_STEPS)[number]['id'] {
+  if (step === 'welcome' || step === 'history') return 'cards';
+  if (step === 'review') return 'review';
+  return 'success';
+}
+
 export function GratitudeScreen() {
   const account = useAccountScope();
   const options = usePsychologyOptions();
   const save = useSaveEntry(saveGratitudeEntry);
   const reduceMotion = useReducedMotion();
+  const { width } = useWindowDimensions();
+  const history = useToolHistory('gratitude', 20);
 
   const [key, setKey] = useState(newCompletionKey);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [expanded, setExpanded] = useState<string | null>(null);
   const [step, setStep] = useState<Step>('welcome');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [focusedKey, setFocusedKey] = useState<string | null>(null);
 
   const config = options.data?.gratitude;
   const filled = useMemo(() => answeredEntries(answers), [answers]);
   const answeredCount = filled.length;
   const dirty = answeredCount > 0;
-  const activeStep: Step = save.data ? 'success' : step;
+  const activeStep: Step = save.data && step !== 'history' ? 'success' : step;
   const canContinue = Boolean(config && answeredCount >= config.min_answered);
 
   const restart = () => {
     setKey(newCompletionKey());
     setAnswers({});
     setExpanded(null);
-    setStep('welcome');
+    setFocusedKey(null);
+    setStep('cards');
     setErrorMessage(null);
     save.reset();
   };
 
   const leaveSafely = () => {
-    if (activeStep === 'success' || !dirty || save.isPending) {
+    if (activeStep === 'welcome') {
       goBackHome();
       return;
     }
-    Alert.alert('Leave without saving?', 'Your unfinished gratitude stays only on this screen until you save.', [
-      { text: 'Keep writing', style: 'cancel' },
-      { text: 'Leave', style: 'destructive', onPress: goBackHome },
-    ]);
+    if (activeStep === 'success' || activeStep === 'history') {
+      setStep('welcome');
+      return;
+    }
+    if (activeStep === 'cards') {
+      if (!dirty || save.isPending) {
+        setStep('welcome');
+        return;
+      }
+      Alert.alert('Leave without saving?', 'Your unfinished gratitude stays only on this screen until you save.', [
+        { text: 'Keep writing', style: 'cancel' },
+        { text: 'Leave', style: 'destructive', onPress: () => setStep('welcome') },
+      ]);
+      return;
+    }
+    if (activeStep === 'review') {
+      setStep('cards');
+      return;
+    }
+    goBackHome();
   };
 
   useEffect(() => {
@@ -151,15 +176,8 @@ export function GratitudeScreen() {
   if (!account.enabled) {
     return (
       <CustomerPage onBack={goBackHome}>
-        <IntroArt />
-        <ToolStepHeader
-          eyebrow="Gratitude Journal"
-          title="Find Joy in the Little Things"
-          body="Take a moment to appreciate what matters."
-          accent={toolPalette.tealDark}
-          ink={toolPalette.navy}
-          heroWash="mint"
-        />
+        <WaveDecor />
+        <WelcomePanel onStart={() => undefined} showCta={false} compact={width < 360} />
         <SignInToSave what="gratitude entry" />
       </CustomerPage>
     );
@@ -201,16 +219,18 @@ export function GratitudeScreen() {
     );
   }
 
+  const historyEntries =
+    history.data?.pages.flatMap((page) => (page.kind === 'gratitude' ? page.entries : [])) ?? [];
+
   const footer =
-    activeStep === 'welcome' ? (
-      <PrimaryAction label="Start Gratitude" icon="leaf-outline" onPress={() => setStep('cards')} />
-    ) : activeStep === 'cards' ? (
+    activeStep === 'cards' ? (
       <View style={styles.footerStack}>
         <PrimaryAction
-          label="Review answers"
+          label="Continue"
           disabled={!canContinue}
           onPress={() => {
             setExpanded(null);
+            setFocusedKey(null);
             setStep('review');
           }}
         />
@@ -242,14 +262,8 @@ export function GratitudeScreen() {
       dismissKeyboardOnDrag
       footer={footer}
       right={
-        activeStep !== 'success' ? (
-          <IconButton
-            icon="time-outline"
-            label="Gratitude history"
-            onPress={() =>
-              router.push({ pathname: '/account/tool-history', params: { kind: 'gratitude' } })
-            }
-          />
+        activeStep === 'welcome' || activeStep === 'success' ? (
+          <IconButton icon="time-outline" label="Gratitude history" onPress={() => setStep('history')} />
         ) : undefined
       }
     >
@@ -257,56 +271,63 @@ export function GratitudeScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex}
       >
-        <IntroArt compact={activeStep !== 'welcome'} />
-        <ToolProgress
-          steps={[...STEPS]}
-          current={activeStep}
-          accent={toolPalette.teal}
-          accentSoft={toolPalette.mintDeep}
-          ink={toolPalette.navy}
-        />
+        <WaveDecor />
 
         {activeStep === 'welcome' ? (
           <FadeInView key="welcome" style={styles.step}>
-            <ToolStepHeader
-              title="Find Joy in the Little Things"
-              body="Take a moment to appreciate what matters."
-              accent={toolPalette.tealDark}
-              ink={toolPalette.navy}
-              heroWash="mint"
+            <WelcomePanel
+              compact={width < 360}
+              showCta
+              onStart={() => {
+                save.reset();
+                setStep('cards');
+              }}
+              onHistory={() => setStep('history')}
             />
-            <View style={styles.welcomeNote}>
-              <Ionicons name="lock-closed-outline" size={16} color={toolPalette.teal} />
-              <Text style={styles.welcomeNoteText}>
-                Reflections save to your YuktiOne account. They stay private to you.
-              </Text>
-            </View>
           </FadeInView>
+        ) : null}
+
+        {activeStep !== 'welcome' && activeStep !== 'history' ? (
+          <ToolProgress
+            steps={[...FLOW_STEPS]}
+            current={progressId(activeStep)}
+            accent={toolPalette.teal}
+            accentSoft={toolPalette.mintDeep}
+            ink={toolPalette.navy}
+          />
         ) : null}
 
         {activeStep === 'cards' ? (
           <FadeInView key="cards" style={styles.step}>
-            <ToolStepHeader
-              title="What are you grateful for today?"
-              body="Write in any card. Skip the ones you want to leave blank."
-              accent={toolPalette.tealDark}
-              ink={toolPalette.navy}
-            />
+            <Text style={styles.screenTitle}>New Gratitude Entry</Text>
+            <Text style={styles.screenLead}>
+              Today, I&apos;m grateful for… Write in any card. Skip what you want to leave blank.
+            </Text>
             <View style={styles.cardList}>
               {config.cards.map((card, index) => (
                 <GratitudeCard
                   key={card.key}
+                  index={index + 1}
                   promptKey={card.key}
                   label={card.label}
                   question={card.question}
                   hint={card.hint}
                   value={answers[card.key] ?? ''}
                   maxLength={config.answer_max}
-                  expanded={expanded === card.key || Boolean((answers[card.key] ?? '').trim())}
+                  expanded={
+                    expanded === card.key ||
+                    focusedKey === card.key ||
+                    Boolean((answers[card.key] ?? '').trim())
+                  }
+                  focused={focusedKey === card.key}
                   delayMs={reduceMotion ? 0 : index * 40}
                   onToggle={() => toggleCard(card.key)}
                   onChange={(value) => setAnswer(card.key, value)}
-                  onFocus={() => setExpanded(card.key)}
+                  onFocus={() => {
+                    setExpanded(card.key);
+                    setFocusedKey(card.key);
+                  }}
+                  onBlur={() => setFocusedKey((current) => (current === card.key ? null : current))}
                 />
               ))}
             </View>
@@ -321,39 +342,38 @@ export function GratitudeScreen() {
 
         {activeStep === 'review' ? (
           <FadeInView key="review" style={styles.step}>
-            <ToolStepHeader
-              title="A Moment of Appreciation"
-              body="Only answered cards will be saved. You can edit before submitting."
-              accent={toolPalette.tealDark}
-              ink={toolPalette.navy}
-            />
+            <Text style={styles.screenTitle}>Review your gratitude</Text>
+            <Text style={styles.screenLead}>
+              Only answered cards will be saved. You can edit before submitting.
+            </Text>
             <View style={styles.cardList}>
               {config.cards
                 .filter((card) => (answers[card.key] ?? '').trim())
-                .map((card) => (
-                  <View key={card.key} style={styles.reviewCard}>
-                    <View style={styles.reviewHead}>
-                      <Ionicons
-                        name={(CARD_VISUAL[card.key] ?? CARD_VISUAL['something-good-today']!).icon}
-                        size={18}
-                        color={toolPalette.tealDark}
-                      />
-                      <Text style={styles.reviewLabel}>{card.label}</Text>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={`Edit ${card.label}`}
-                        onPress={() => {
-                          setExpanded(card.key);
-                          setStep('cards');
-                        }}
-                        hitSlop={8}
-                      >
-                        <Text style={styles.editLink}>Edit</Text>
-                      </Pressable>
+                .map((card) => {
+                  const visual = CARD_VISUAL[card.key] ?? CARD_VISUAL['something-good-today']!;
+                  return (
+                    <View key={card.key} style={styles.reviewCard}>
+                      <View style={styles.reviewHead}>
+                        <View style={[styles.reviewIcon, { backgroundColor: visual.tint }]}>
+                          <Ionicons name={visual.icon} size={16} color={visual.ink} />
+                        </View>
+                        <Text style={styles.reviewLabel}>{card.label}</Text>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Edit ${card.label}`}
+                          onPress={() => {
+                            setExpanded(card.key);
+                            setStep('cards');
+                          }}
+                          hitSlop={8}
+                        >
+                          <Text style={styles.editLink}>Edit</Text>
+                        </Pressable>
+                      </View>
+                      <Text style={styles.reviewBody}>{(answers[card.key] ?? '').trim()}</Text>
                     </View>
-                    <Text style={styles.reviewBody}>{(answers[card.key] ?? '').trim()}</Text>
-                  </View>
-                ))}
+                  );
+                })}
             </View>
             {errorMessage ? (
               <View style={styles.errorBox} accessibilityLabel={errorMessage}>
@@ -368,37 +388,123 @@ export function GratitudeScreen() {
           <SuccessPanel
             answers={save.data.entry.answers}
             created={save.data.created}
-            onAgain={() => {
-              restart();
-              setStep('cards');
-            }}
+            onAgain={restart}
+            onHistory={() => setStep('history')}
           />
+        ) : null}
+
+        {activeStep === 'history' ? (
+          <FadeInView key="history" style={styles.step}>
+            <Text style={styles.screenTitle}>My Gratitude Journal</Text>
+            <Text style={styles.screenLead}>Your saved gratitude entries from this YuktiOne account.</Text>
+            {history.isLoading ? (
+              <ActivityIndicator color={toolPalette.teal} />
+            ) : history.isError ? (
+              <Text style={styles.empty}>Could not load history. Try again later.</Text>
+            ) : historyEntries.length === 0 ? (
+              <Text style={styles.empty}>No gratitude entries yet.</Text>
+            ) : (
+              historyEntries.map((entry) => <HistoryCard key={entry.id} entry={entry} />)
+            )}
+            <TextLink label="Back" onPress={() => setStep('welcome')} />
+          </FadeInView>
         ) : null}
       </KeyboardAvoidingView>
     </CustomerPage>
   );
 }
 
-function IntroArt({ compact }: { compact?: boolean }) {
+function WelcomePanel({
+  onStart,
+  onHistory,
+  showCta,
+  compact,
+}: {
+  onStart: () => void;
+  onHistory?: () => void;
+  showCta: boolean;
+  compact?: boolean;
+}) {
+  const reduceMotion = useReducedMotion();
+  const enter = useSharedValue(reduceMotion ? 1 : 0);
+  useEffect(() => {
+    enter.value = withTiming(1, {
+      duration: reduceMotion ? 0 : 520,
+      easing: Easing.out(Easing.cubic),
+    });
+  }, [enter, reduceMotion]);
+  const artStyle = useAnimatedStyle(() => ({
+    opacity: enter.value,
+    transform: [{ scale: 0.94 + enter.value * 0.06 }],
+  }));
+
   return (
-    <View style={[styles.introArt, compact && styles.introArtCompact]}>
-      <BrandGradient
-        colors={[toolPalette.lavender, toolPalette.mint, toolPalette.cream]}
-        angle={145}
-        style={StyleSheet.absoluteFill}
-      />
-      <RemoteImage
-        uri={resolveImageUrl(ILLUSTRATION)}
-        resizeMode="contain"
-        background="transparent"
-        label="Gratitude Journal"
-        style={compact ? styles.introImageCompact : styles.introImage}
-      />
+    <View style={styles.welcome}>
+      <Animated.View style={[styles.heroWrap, artStyle]}>
+        <View style={styles.heroGlow} />
+        <Image
+          source={HERO}
+          style={[styles.heroImage, compact && styles.heroImageCompact]}
+          resizeMode="contain"
+          accessibilityLabel="Gratitude Journal illustration"
+        />
+      </Animated.View>
+      <Text style={styles.kicker}>YUKTIONE · WELLNESS</Text>
+      <Text style={styles.heroTitle}>Gratitude Journal</Text>
+      <Text style={styles.heroBody}>
+        Take a moment to appreciate the good things in your life.
+      </Text>
+      <View style={styles.featureCard}>
+        <FeatureRow
+          icon="heart-outline"
+          title="Notice what you're grateful for"
+          body="Three gentle prompts from the YuktiOne website."
+        />
+        <FeatureRow
+          icon="leaf-outline"
+          title="Appreciate everyday moments"
+          body="Answer at least one card — skip the rest if you like."
+        />
+        <FeatureRow
+          icon="analytics-outline"
+          title="Build a mindful reflection habit"
+          body="Revisit saved entries anytime in your history."
+        />
+      </View>
+      {showCta ? (
+        <>
+          <PrimaryAction label="Start Gratitude Journal" icon="arrow-forward" onPress={onStart} />
+          {onHistory ? <TextLink label="View journal" onPress={onHistory} /> : null}
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+function FeatureRow({
+  icon,
+  title,
+  body,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  body: string;
+}) {
+  return (
+    <View style={styles.featureRow}>
+      <View style={styles.featureIcon}>
+        <Ionicons name={icon} size={16} color={toolPalette.teal} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.featureTitle}>{title}</Text>
+        <Text style={styles.featureBody}>{body}</Text>
+      </View>
     </View>
   );
 }
 
 function GratitudeCard({
+  index,
   promptKey,
   label,
   question,
@@ -406,11 +512,14 @@ function GratitudeCard({
   value,
   maxLength,
   expanded,
+  focused,
   delayMs,
   onToggle,
   onChange,
   onFocus,
+  onBlur,
 }: {
+  index: number;
   promptKey: string;
   label: string;
   question: string | null;
@@ -418,24 +527,25 @@ function GratitudeCard({
   value: string;
   maxLength: number;
   expanded: boolean;
+  focused: boolean;
   delayMs: number;
   onToggle: () => void;
   onChange: (value: string) => void;
   onFocus: () => void;
+  onBlur: () => void;
 }) {
   const reduceMotion = useReducedMotion();
   const scale = useSharedValue(1);
   const completed = Boolean(value.trim());
   const visual = CARD_VISUAL[promptKey] ?? CARD_VISUAL['something-good-today']!;
-  const { icon, tint, ink } = visual;
 
   useEffect(() => {
     if (reduceMotion) {
-      scale.value = completed ? 1.01 : 1;
+      scale.value = completed || focused ? 1.01 : 1;
       return;
     }
-    scale.value = withSpring(completed ? 1.01 : 1, motion.spring.soft);
-  }, [completed, reduceMotion, scale]);
+    scale.value = withSpring(completed || focused ? 1.015 : 1, motion.spring.soft);
+  }, [completed, focused, reduceMotion, scale]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
@@ -443,7 +553,14 @@ function GratitudeCard({
 
   return (
     <FadeInView delayMs={delayMs} offsetY={10} style={styles.cardWrap}>
-      <Animated.View style={[styles.card, completed && styles.cardDone, animatedStyle]}>
+      <Animated.View
+        style={[
+          styles.card,
+          completed && styles.cardDone,
+          focused && styles.cardFocus,
+          animatedStyle,
+        ]}
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={label}
@@ -451,8 +568,8 @@ function GratitudeCard({
           onPress={onToggle}
           style={styles.cardHeader}
         >
-          <View style={[styles.cardIcon, { backgroundColor: tint }]}>
-            <Ionicons name={icon} size={22} color={ink} />
+          <View style={styles.numberBadge}>
+            <Text style={styles.numberText}>{index}</Text>
           </View>
           <View style={styles.grow}>
             <Text style={styles.cardLabel}>{label}</Text>
@@ -465,11 +582,9 @@ function GratitudeCard({
           {completed ? (
             <Ionicons name="checkmark-circle" size={22} color={toolPalette.teal} />
           ) : (
-            <Ionicons
-              name={expanded ? 'chevron-up' : 'chevron-down'}
-              size={20}
-              color={toolPalette.muted}
-            />
+            <View style={[styles.cardIcon, { backgroundColor: visual.tint }]}>
+              <Ionicons name={visual.icon} size={18} color={visual.ink} />
+            </View>
           )}
         </Pressable>
         {expanded ? (
@@ -486,6 +601,7 @@ function GratitudeCard({
               accessibilityLabel={`${label} answer`}
               style={styles.cardInput}
               onFocus={onFocus}
+              onBlur={onBlur}
             />
             <Text style={styles.counter}>
               {value.length}/{maxLength}
@@ -501,22 +617,21 @@ function SuccessPanel({
   answers,
   created,
   onAgain,
+  onHistory,
 }: {
   answers: { key: string; label: string; excerpt: string }[];
   created: boolean;
   onAgain: () => void;
+  onHistory: () => void;
 }) {
   const reduceMotion = useReducedMotion();
   const progress = useSharedValue(reduceMotion ? 1 : 0);
 
   useEffect(() => {
-    if (reduceMotion) {
-      progress.value = 1;
-      return;
-    }
-    progress.value = withSequence(
-      withTiming(1, { duration: 650, easing: Easing.out(Easing.cubic) }),
-    );
+    progress.value = withTiming(1, {
+      duration: reduceMotion ? 0 : 650,
+      easing: Easing.out(Easing.cubic),
+    });
   }, [progress, reduceMotion]);
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -524,33 +639,98 @@ function SuccessPanel({
     transform: [{ scale: 0.94 + progress.value * 0.06 }],
   }));
 
+  const artStyle = useAnimatedStyle(() => ({
+    opacity: progress.value,
+    transform: [{ translateY: (1 - progress.value) * 12 }, { scale: 0.96 + progress.value * 0.04 }],
+  }));
+
   return (
     <FadeInView style={styles.step}>
-      <Animated.View style={[styles.successCard, animatedStyle]}>
-        <View style={styles.successIcon}>
-          <Ionicons name="checkmark-circle" size={42} color={toolPalette.teal} />
+      <Text style={styles.screenTitle}>Entry Saved</Text>
+      <Animated.View style={[styles.banner, animatedStyle]}>
+        <View style={styles.bannerCheck}>
+          <Ionicons name="checkmark" size={28} color={toolPalette.white} />
         </View>
-        <Text style={styles.successTitle} accessibilityRole="header">
-          Your Gratitude Is Saved
+        <View style={{ flex: 1 }}>
+          <Text style={styles.bannerEyebrow}>Saved to your account</Text>
+          <Text style={styles.bannerTitle}>Your gratitude is saved!</Text>
+        </View>
+      </Animated.View>
+
+      <Animated.View style={[styles.successArtWrap, artStyle]}>
+        <Image
+          source={SUCCESS_ART}
+          style={styles.successArt}
+          resizeMode="contain"
+          accessibilityLabel="Open gratitude journal illustration"
+        />
+      </Animated.View>
+
+      <Text style={styles.successBody}>
+        Beautiful! You&apos;ve taken a moment to appreciate the good things in your life.
+      </Text>
+
+      <View style={styles.reflectionCard}>
+        <View style={styles.reflectionHead}>
+          <Ionicons name="chatbubble-ellipses-outline" size={16} color={toolPalette.lavenderInk} />
+          <Text style={styles.reflectionTitle}>Today&apos;s Reflection</Text>
+        </View>
+        <Text style={styles.reflectionText}>
+          {created
+            ? 'Practicing gratitude regularly can improve your mood, reduce stress and bring more balance to your life.'
+            : 'This entry was already saved — nothing was duplicated.'}
         </Text>
-        <View style={styles.savedTag}>
-          <Ionicons name="cloud-done-outline" size={14} color={toolPalette.teal} />
-          <Text style={styles.savedTagText}>Saved to your account</Text>
-        </View>
-        <Text style={styles.successBody}>Your reflections have been saved to your account.</Text>
         {answers.slice(0, 3).map((item) => (
           <Text key={item.key} style={styles.successMeta} numberOfLines={2}>
             {item.label}: {item.excerpt}
           </Text>
         ))}
-        {!created ? (
-          <Text style={styles.retryNote}>This was already saved — nothing was duplicated.</Text>
-        ) : null}
-        <PrimaryAction label="View My Progress" onPress={() => router.push('/progress')} />
-        <TextLink label="Write Another" onPress={onAgain} />
-        <TextLink label="Back to Tools" onPress={() => router.replace('/(tabs)/tools')} />
-      </Animated.View>
+      </View>
+
+      <View style={styles.actionRow}>
+        <SecondaryAction label="View Journal" icon="bookmark-outline" onPress={onHistory} />
+        <PrimaryAction label="Write Again" icon="create-outline" compact onPress={onAgain} />
+      </View>
+      <TextLink label="Back to Tools" onPress={() => router.replace('/(tabs)/tools')} />
     </FadeInView>
+  );
+}
+
+function HistoryCard({ entry }: { entry: GratitudeEntry }) {
+  const first = entry.answers[0];
+  const visual = CARD_VISUAL[first?.key ?? ''] ?? CARD_VISUAL['something-good-today']!;
+  return (
+    <View style={styles.historyCard}>
+      <View style={[styles.historyIcon, { backgroundColor: visual.tint }]}>
+        <Ionicons name={visual.icon} size={18} color={visual.ink} />
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <View style={styles.historyTop}>
+          <Text style={styles.historyTitle} numberOfLines={1}>
+            {first?.label ?? 'Gratitude entry'}
+          </Text>
+          <Text style={styles.historyDate}>{formatStamp(entry.written_at)}</Text>
+        </View>
+        {first?.excerpt ? (
+          <Text style={styles.historyNote} numberOfLines={2}>
+            {first.excerpt}
+          </Text>
+        ) : null}
+        {entry.answers.length > 1 ? (
+          <Text style={styles.historyMeta}>{entry.answers.length} reflections</Text>
+        ) : null}
+      </View>
+      <Ionicons name="chevron-forward" size={16} color={toolPalette.muted} />
+    </View>
+  );
+}
+
+function WaveDecor() {
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <View style={styles.waveTeal} />
+      <View style={styles.waveLavender} />
+    </View>
   );
 }
 
@@ -560,12 +740,14 @@ function PrimaryAction({
   disabled,
   loading,
   icon,
+  compact,
 }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
   loading?: boolean;
   icon?: keyof typeof Ionicons.glyphMap;
+  compact?: boolean;
 }) {
   const inactive = disabled || loading;
   return (
@@ -575,11 +757,28 @@ function PrimaryAction({
       accessibilityState={{ disabled: Boolean(inactive), busy: Boolean(loading) }}
       disabled={inactive}
       onPress={onPress}
-      style={[styles.primary, inactive && styles.primaryDisabled]}
+      style={[styles.primary, compact && styles.primaryCompact, inactive && styles.primaryDisabled]}
     >
       {loading ? <ActivityIndicator color={toolPalette.white} /> : null}
       {!loading && icon ? <Ionicons name={icon} size={18} color={toolPalette.white} /> : null}
-      <Text style={styles.primaryText}>{label}</Text>
+      {!loading ? <Text style={styles.primaryText}>{label}</Text> : null}
+    </PressableScale>
+  );
+}
+
+function SecondaryAction({
+  label,
+  onPress,
+  icon,
+}: {
+  label: string;
+  onPress: () => void;
+  icon?: keyof typeof Ionicons.glyphMap;
+}) {
+  return (
+    <PressableScale accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.secondary}>
+      {icon ? <Ionicons name={icon} size={16} color={toolPalette.teal} /> : null}
+      <Text style={styles.secondaryText}>{label}</Text>
     </PressableScale>
   );
 }
@@ -619,7 +818,7 @@ function StateCard({
 
 const styles = StyleSheet.create({
   flex: { flex: 1, gap: 14 },
-  step: { gap: 14, marginTop: 4 },
+  step: { gap: 14, marginTop: 4, paddingBottom: 12 },
   footerStack: { gap: 10 },
   footerHint: {
     fontFamily: customerFonts.medium,
@@ -628,33 +827,75 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   grow: { flex: 1, gap: 2 },
+  welcome: { gap: 14 },
 
-  introArt: {
-    height: 156,
-    borderRadius: 22,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...shadows.sm,
+  heroWrap: { alignItems: 'center', justifyContent: 'center', marginTop: 2 },
+  heroGlow: {
+    position: 'absolute',
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    backgroundColor: toolPalette.lavender,
+    opacity: 0.55,
   },
-  introArtCompact: { height: 88 },
-  introImage: { width: '72%', height: 128 },
-  introImageCompact: { width: '48%', height: 72 },
-
-  welcomeNote: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    padding: 14,
-    borderRadius: 16,
-    backgroundColor: toolPalette.mint,
+  heroImage: { width: 236, height: 198, borderRadius: 24 },
+  heroImageCompact: { width: 188, height: 158, borderRadius: 20 },
+  kicker: {
+    textAlign: 'center',
+    fontFamily: customerFonts.bold,
+    fontSize: 11,
+    letterSpacing: 1.2,
+    color: toolPalette.teal,
   },
-  welcomeNoteText: {
-    flex: 1,
+  heroTitle: {
+    textAlign: 'center',
+    fontFamily: customerFonts.bold,
+    fontSize: 28,
+    letterSpacing: -0.5,
+    color: toolPalette.navy,
+  },
+  heroBody: {
+    textAlign: 'center',
     fontFamily: customerFonts.regular,
     fontSize: 14,
-    lineHeight: 20,
-    color: toolPalette.body,
+    lineHeight: 21,
+    color: toolPalette.muted,
+    paddingHorizontal: 6,
+  },
+  featureCard: {
+    backgroundColor: toolPalette.white,
+    borderRadius: 20,
+    padding: 16,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: toolPalette.line,
+    ...shadows.sm,
+  },
+  featureRow: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  featureIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: toolPalette.mint,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  featureTitle: { fontFamily: customerFonts.semibold, fontSize: 14, color: toolPalette.navy },
+  featureBody: { fontFamily: customerFonts.regular, fontSize: 12.5, color: toolPalette.muted, lineHeight: 17 },
+
+  screenTitle: {
+    textAlign: 'center',
+    fontFamily: customerFonts.bold,
+    fontSize: 22,
+    color: toolPalette.navy,
+  },
+  screenLead: {
+    textAlign: 'center',
+    fontFamily: customerFonts.regular,
+    fontSize: 13.5,
+    color: toolPalette.muted,
+    marginTop: -6,
+    lineHeight: 19,
   },
 
   cardList: { gap: 12 },
@@ -671,6 +912,10 @@ const styles = StyleSheet.create({
     borderColor: toolPalette.teal,
     backgroundColor: toolPalette.cream,
   },
+  cardFocus: {
+    borderColor: toolPalette.teal,
+    ...shadows.md,
+  },
   cardHeader: {
     minHeight: 78,
     paddingHorizontal: 14,
@@ -679,10 +924,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
+  numberBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: toolPalette.teal,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  numberText: { fontFamily: customerFonts.bold, fontSize: 14, color: toolPalette.white },
   cardIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
+    width: 40,
+    height: 40,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -701,14 +955,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingBottom: 14,
     gap: 8,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: toolPalette.line,
   },
   cardHint: {
-    fontFamily: customerFonts.medium,
-    fontSize: 12,
+    fontFamily: customerFonts.regular,
+    fontSize: 12.5,
+    lineHeight: 17,
     color: toolPalette.muted,
-    marginTop: 10,
   },
   cardInput: {
     minHeight: 96,
@@ -739,10 +991,13 @@ const styles = StyleSheet.create({
     gap: 8,
     ...shadows.sm,
   },
-  reviewHead: {
-    flexDirection: 'row',
+  reviewHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  reviewIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'center',
   },
   reviewLabel: {
     flex: 1,
@@ -757,8 +1012,8 @@ const styles = StyleSheet.create({
   },
   reviewBody: {
     fontFamily: customerFonts.regular,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 14,
+    lineHeight: 21,
     color: toolPalette.body,
   },
 
@@ -778,66 +1033,59 @@ const styles = StyleSheet.create({
     color: toolPalette.danger,
   },
 
-  successCard: {
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: toolPalette.line,
-    backgroundColor: toolPalette.white,
-    padding: 22,
-    gap: 10,
-    alignItems: 'center',
-    ...shadows.md,
-  },
-  successIcon: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: toolPalette.mint,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 4,
-  },
-  successTitle: {
-    fontFamily: customerFonts.bold,
-    fontSize: 24,
-    color: toolPalette.navy,
-    letterSpacing: -0.3,
-    textAlign: 'center',
-  },
-  savedTag: {
+  banner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    backgroundColor: toolPalette.mint,
+    gap: 14,
+    borderRadius: 22,
+    padding: 16,
+    backgroundColor: toolPalette.teal,
+    ...shadows.md,
   },
-  savedTagText: {
-    fontFamily: customerFonts.bold,
-    fontSize: 12,
-    color: toolPalette.tealDark,
+  bannerCheck: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: 'rgba(255,255,255,0.22)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
+  bannerEyebrow: { fontFamily: customerFonts.medium, fontSize: 12, color: 'rgba(255,255,255,0.8)' },
+  bannerTitle: { fontFamily: customerFonts.bold, fontSize: 20, color: toolPalette.white, marginTop: 2 },
+
+  successArtWrap: { alignItems: 'center', justifyContent: 'center' },
+  successArt: { width: 180, height: 150 },
   successBody: {
     fontFamily: customerFonts.regular,
     fontSize: 14,
-    lineHeight: 20,
+    lineHeight: 21,
     color: toolPalette.body,
     textAlign: 'center',
+    paddingHorizontal: 4,
+  },
+  reflectionCard: {
+    borderRadius: 18,
+    padding: 16,
+    gap: 8,
+    backgroundColor: toolPalette.lavender,
+  },
+  reflectionHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  reflectionTitle: { fontFamily: customerFonts.bold, fontSize: 14, color: toolPalette.lavenderInk },
+  reflectionText: {
+    fontFamily: customerFonts.regular,
+    fontSize: 14,
+    lineHeight: 21,
+    fontStyle: 'italic',
+    color: toolPalette.body,
   },
   successMeta: {
     fontFamily: customerFonts.regular,
     fontSize: 13,
     color: toolPalette.muted,
-    textAlign: 'center',
-  },
-  retryNote: {
-    fontFamily: customerFonts.medium,
-    fontSize: 12,
-    color: toolPalette.muted,
-    textAlign: 'center',
+    lineHeight: 18,
   },
 
+  actionRow: { flexDirection: 'row', gap: 10 },
   primary: {
     minHeight: 52,
     borderRadius: 16,
@@ -847,19 +1095,71 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
     paddingHorizontal: 18,
-    ...shadows.brand,
+    ...shadows.sm,
   },
+  primaryCompact: { flex: 1 },
   primaryDisabled: { opacity: 0.45 },
-  primaryText: {
-    fontFamily: customerFonts.bold,
-    fontSize: 16,
-    color: toolPalette.white,
+  primaryText: { fontFamily: customerFonts.bold, fontSize: 16, color: toolPalette.white },
+  secondary: {
+    flex: 1,
+    minHeight: 52,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: toolPalette.teal,
+    backgroundColor: toolPalette.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 6,
   },
+  secondaryText: { fontFamily: customerFonts.bold, fontSize: 15, color: toolPalette.teal },
   linkBtn: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  link: {
-    fontFamily: customerFonts.bold,
-    fontSize: 14,
-    color: toolPalette.teal,
+  link: { fontFamily: customerFonts.bold, fontSize: 14, color: toolPalette.tealDark },
+
+  historyCard: {
+    flexDirection: 'row',
+    gap: 12,
+    padding: 14,
+    borderRadius: 18,
+    backgroundColor: toolPalette.white,
+    borderWidth: 1,
+    borderColor: toolPalette.line,
+    alignItems: 'center',
+    ...shadows.sm,
+  },
+  historyIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  historyTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  historyTitle: { fontFamily: customerFonts.bold, fontSize: 15, color: toolPalette.navy, flexShrink: 1 },
+  historyDate: { fontFamily: customerFonts.medium, fontSize: 11, color: toolPalette.muted },
+  historyMeta: { fontFamily: customerFonts.regular, fontSize: 12, color: toolPalette.muted },
+  historyNote: { fontFamily: customerFonts.regular, fontSize: 13, color: toolPalette.body, lineHeight: 18 },
+  empty: { textAlign: 'center', fontFamily: customerFonts.medium, fontSize: 14, color: toolPalette.muted },
+
+  waveTeal: {
+    position: 'absolute',
+    bottom: -50,
+    left: -70,
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    backgroundColor: toolPalette.mint,
+    opacity: 0.35,
+  },
+  waveLavender: {
+    position: 'absolute',
+    bottom: -30,
+    right: -60,
+    width: 180,
+    height: 180,
+    borderRadius: 90,
+    backgroundColor: toolPalette.lavender,
+    opacity: 0.4,
   },
 
   state: {
@@ -880,11 +1180,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 4,
   },
-  stateTitle: {
-    fontFamily: customerFonts.bold,
-    fontSize: 17,
-    color: toolPalette.navy,
-  },
+  stateTitle: { fontFamily: customerFonts.bold, fontSize: 17, color: toolPalette.navy },
   stateBody: {
     fontFamily: customerFonts.regular,
     fontSize: 14,

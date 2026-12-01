@@ -337,6 +337,7 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
 
   titleBlock: { gap: 4 },
+  // SignaturePhrase owns the title typeface; keep size-only here.
   title: { fontSize: 28, lineHeight: 34 },
   subtitle: { fontFamily: customerFonts.regular, fontSize: 14, lineHeight: 20, color: customer.body },
 

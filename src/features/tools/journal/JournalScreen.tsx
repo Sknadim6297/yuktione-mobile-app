@@ -5,6 +5,7 @@ import {
   ActivityIndicator,
   Alert,
   BackHandler,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -12,53 +13,51 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
   useSharedValue,
-  withSequence,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
 
-import { BrandGradient } from '@/components/brand';
 import { FadeInView, PressableScale } from '@/components/motion';
-import { RemoteImage } from '@/features/customer/home/media';
 import {
+  formatStamp,
   newCompletionKey,
   useAccountScope,
   usePsychologyOptions,
   useSaveEntry,
+  useToolHistory,
 } from '@/features/customer/myspace/accountData';
 import { SignInToSave } from '@/features/customer/myspace/AccountTools';
 import { CustomerPage, IconButton } from '@/features/customer/ui';
 import { ToolProgress } from '@/features/tools/chrome/ToolProgress';
-import { ToolStepHeader } from '@/features/tools/chrome/ToolStepHeader';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { saveJournalEntry } from '@/services/api/mySpace';
-import { resolveImageUrl } from '@/services/media/imageUrl';
-import { customer, customerFonts, motion, shadows } from '@/theme';
+import { saveJournalEntry, type JournalEntry } from '@/services/api/mySpace';
+import { customerFonts, motion, shadows, toolPalette } from '@/theme';
 
-type Step = 'welcome' | 'prompt' | 'write' | 'success';
+const HERO = require('../../../../assets/illustrations/tools/digital-journal-hero-3d.jpg');
+const SUCCESS_ART = require('../../../../assets/illustrations/tools/digital-journal-success-3d.jpg');
 
-const STEPS = [
-  { id: 'welcome', label: 'Start' },
+type Step = 'welcome' | 'prompt' | 'write' | 'success' | 'history';
+
+const FLOW_STEPS = [
   { id: 'prompt', label: 'Prompt' },
   { id: 'write', label: 'Write' },
   { id: 'success', label: 'Done' },
 ] as const;
 
-const ILLUSTRATION = 'frontend/assets/img/tools-illustrations/digital-journal-3d.webp';
-
 /** Soft accent pairs for the six website prompts — icons only, no emoji. */
 const PROMPT_VISUAL: Record<string, { icon: keyof typeof Ionicons.glyphMap; tint: string; ink: string }> = {
-  'my-thoughts': { icon: 'chatbubble-ellipses-outline', tint: customer.mint, ink: customer.tealDark },
-  'personal-growth': { icon: 'trending-up-outline', tint: customer.lavender, ink: customer.lavenderInk },
-  'work-career': { icon: 'briefcase-outline', tint: customer.blue, ink: customer.blueInk },
-  relationships: { icon: 'heart-outline', tint: customer.pink, ink: customer.pinkInk },
-  'difficult-moments': { icon: 'rainy-outline', tint: customer.gold, ink: customer.goldInk },
-  'my-aspirations': { icon: 'sparkles-outline', tint: customer.peach, ink: customer.peachInk },
+  'my-thoughts': { icon: 'chatbubble-ellipses-outline', tint: toolPalette.mint, ink: toolPalette.tealDark },
+  'personal-growth': { icon: 'trending-up-outline', tint: toolPalette.lavender, ink: toolPalette.lavenderInk },
+  'work-career': { icon: 'briefcase-outline', tint: '#E4EEF8', ink: '#2F5F8A' },
+  relationships: { icon: 'heart-outline', tint: '#F8E4EC', ink: '#9B3A55' },
+  'difficult-moments': { icon: 'rainy-outline', tint: '#F6E9C8', ink: '#8A6A1F' },
+  'my-aspirations': { icon: 'sparkles-outline', tint: '#F8E8DE', ink: '#A45A2A' },
 };
 
 function goBackHome(): void {
@@ -66,11 +65,19 @@ function goBackHome(): void {
   else router.replace('/(tabs)/tools');
 }
 
+function progressId(step: Step): (typeof FLOW_STEPS)[number]['id'] {
+  if (step === 'welcome' || step === 'history') return 'prompt';
+  if (step === 'write') return 'write';
+  return 'success';
+}
+
 export function JournalScreen() {
   const account = useAccountScope();
   const options = usePsychologyOptions();
   const save = useSaveEntry(saveJournalEntry);
   const reduceMotion = useReducedMotion();
+  const { width } = useWindowDimensions();
+  const history = useToolHistory('journal', 20);
 
   const [key, setKey] = useState(newCompletionKey);
   const [prompt, setPrompt] = useState<string | null>(null);
@@ -87,37 +94,73 @@ export function JournalScreen() {
   );
 
   const dirty = Boolean(title.trim() || body.trim() || prompt);
-  const activeStep: Step = save.data ? 'success' : step;
+  const activeStep: Step = save.data && step !== 'history' ? 'success' : step;
 
   const restart = () => {
     setKey(newCompletionKey());
     setPrompt(null);
     setTitle('');
     setBody('');
-    setStep('welcome');
+    setStep('prompt');
     setFocused(false);
     setErrorMessage(null);
     save.reset();
   };
 
   const leaveSafely = () => {
-    if (activeStep === 'success' || !dirty || save.isPending) {
-      goBackHome();
+    if (activeStep === 'welcome' || activeStep === 'success' || activeStep === 'history' || !dirty || save.isPending) {
+      if (activeStep === 'welcome') goBackHome();
+      else if (activeStep === 'success' || activeStep === 'history') setStep('welcome');
+      else goBackHome();
       return;
     }
-    Alert.alert('Leave without saving?', 'Your unfinished writing stays only on this screen until you save.', [
-      { text: 'Keep writing', style: 'cancel' },
-      { text: 'Leave', style: 'destructive', onPress: goBackHome },
-    ]);
+    if (activeStep === 'write') {
+      Alert.alert('Leave without saving?', 'Your unfinished writing stays only on this screen until you save.', [
+        { text: 'Keep writing', style: 'cancel' },
+        {
+          text: 'Leave',
+          style: 'destructive',
+          onPress: () => setStep('prompt'),
+        },
+      ]);
+      return;
+    }
+    if (activeStep === 'prompt') {
+      setStep('welcome');
+      return;
+    }
+    goBackHome();
   };
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      leaveSafely();
-      return true;
+      if (activeStep === 'welcome') {
+        goBackHome();
+        return true;
+      }
+      if (activeStep === 'prompt') {
+        setStep('welcome');
+        return true;
+      }
+      if (activeStep === 'write') {
+        if (dirty && !save.isPending) {
+          Alert.alert('Leave without saving?', 'Your unfinished writing stays only on this screen until you save.', [
+            { text: 'Keep writing', style: 'cancel' },
+            { text: 'Leave', style: 'destructive', onPress: () => setStep('prompt') },
+          ]);
+        } else {
+          setStep('prompt');
+        }
+        return true;
+      }
+      if (activeStep === 'success' || activeStep === 'history') {
+        setStep('welcome');
+        return true;
+      }
+      return false;
     });
     return () => sub.remove();
-  });
+  }, [activeStep, dirty, save.isPending]);
 
   const onSave = () => {
     if (!prompt || !config || save.isPending) return;
@@ -145,13 +188,8 @@ export function JournalScreen() {
   if (!account.enabled) {
     return (
       <CustomerPage onBack={goBackHome}>
-        <IntroArt />
-        <ToolStepHeader
-          eyebrow="Digital Journal"
-          title="A Space for Your Thoughts"
-          body="Your words, your pace, your space."
-          heroWash="plum"
-        />
+        <WaveDecor />
+        <WelcomePanel onStart={() => undefined} showCta={false} compact={width < 360} />
         <SignInToSave what="journal entry" />
       </CustomerPage>
     );
@@ -160,7 +198,7 @@ export function JournalScreen() {
   if (options.isLoading) {
     return (
       <CustomerPage onBack={goBackHome}>
-        <ActivityIndicator color={customer.teal} style={{ marginTop: 40 }} />
+        <ActivityIndicator color={toolPalette.teal} style={{ marginTop: 40 }} />
       </CustomerPage>
     );
   }
@@ -193,17 +231,14 @@ export function JournalScreen() {
     );
   }
 
+  const historyEntries =
+    history.data?.pages.flatMap((page) => (page.kind === 'journal' ? page.entries : [])) ?? [];
+
   const hideChrome = activeStep === 'write' && focused;
   const footer =
-    activeStep === 'welcome' ? (
-      <PrimaryAction label="Start Writing" icon="create-outline" onPress={() => setStep('prompt')} />
-    ) : activeStep === 'prompt' ? (
+    activeStep === 'prompt' ? (
       <View style={styles.footerStack}>
-        <PrimaryAction
-          label="Continue"
-          disabled={!prompt}
-          onPress={() => setStep('write')}
-        />
+        <PrimaryAction label="Continue" disabled={!prompt} onPress={() => setStep('write')} />
         <TextLink label="Back" onPress={() => setStep('welcome')} />
       </View>
     ) : activeStep === 'write' ? (
@@ -232,14 +267,8 @@ export function JournalScreen() {
       dismissKeyboardOnDrag
       footer={footer}
       right={
-        activeStep !== 'success' ? (
-          <IconButton
-            icon="time-outline"
-            label="Journal history"
-            onPress={() =>
-              router.push({ pathname: '/account/tool-history', params: { kind: 'journal' } })
-            }
-          />
+        activeStep === 'welcome' || activeStep === 'success' ? (
+          <IconButton icon="time-outline" label="Journal history" onPress={() => setStep('history')} />
         ) : undefined
       }
     >
@@ -247,31 +276,36 @@ export function JournalScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.flex}
       >
-        {!hideChrome ? <IntroArt compact={activeStep !== 'welcome'} /> : null}
-        {!hideChrome ? <ToolProgress steps={[...STEPS]} current={activeStep} /> : null}
+        <WaveDecor />
 
         {activeStep === 'welcome' ? (
           <FadeInView key="welcome" style={styles.step}>
-            <ToolStepHeader
-              title="A Space for Your Thoughts"
-              body="Your words, your pace, your space."
-              heroWash="plum"
+            <WelcomePanel
+              compact={width < 360}
+              showCta
+              onStart={() => {
+                save.reset();
+                setStep('prompt');
+              }}
+              onHistory={() => setStep('history')}
             />
-            <View style={styles.welcomeNote}>
-              <Ionicons name="lock-closed-outline" size={16} color={customer.teal} />
-              <Text style={styles.welcomeNoteText}>
-                Entries save to your YuktiOne account. They stay private to you.
-              </Text>
-            </View>
           </FadeInView>
+        ) : null}
+
+        {activeStep !== 'welcome' && activeStep !== 'history' && !hideChrome ? (
+          <ToolProgress
+            steps={[...FLOW_STEPS]}
+            current={progressId(activeStep)}
+            accent={toolPalette.teal}
+            accentSoft={toolPalette.mintDeep}
+            ink={toolPalette.navy}
+          />
         ) : null}
 
         {activeStep === 'prompt' ? (
           <FadeInView key="prompt" style={styles.step}>
-            <ToolStepHeader
-              title="What's on your mind?"
-              body="Choose a prompt to guide your writing."
-            />
+            <Text style={styles.screenTitle}>What&apos;s on your mind?</Text>
+            <Text style={styles.screenLead}>Choose one of the six YuktiOne writing prompts to guide your entry.</Text>
             <View style={styles.promptList}>
               {config.prompts.map((item, index) => (
                 <PromptCard
@@ -291,18 +325,25 @@ export function JournalScreen() {
         {activeStep === 'write' ? (
           <FadeInView key="write" style={styles.step}>
             {!hideChrome ? (
-              <ToolStepHeader
-                title="Writing studio"
-                body="Write freely. You can edit the title anytime."
-              />
+              <>
+                <Text style={styles.screenTitle}>New Journal Entry</Text>
+                <Text style={styles.screenLead}>Write freely. Title is optional.</Text>
+              </>
             ) : null}
             {selected ? (
               <View style={styles.promptBanner}>
-                <Ionicons
-                  name={(PROMPT_VISUAL[selected.key] ?? PROMPT_VISUAL['my-thoughts']!).icon}
-                  size={16}
-                  color={customer.tealDark}
-                />
+                <View
+                  style={[
+                    styles.promptBannerIcon,
+                    { backgroundColor: (PROMPT_VISUAL[selected.key] ?? PROMPT_VISUAL['my-thoughts']!).tint },
+                  ]}
+                >
+                  <Ionicons
+                    name={(PROMPT_VISUAL[selected.key] ?? PROMPT_VISUAL['my-thoughts']!).icon}
+                    size={16}
+                    color={(PROMPT_VISUAL[selected.key] ?? PROMPT_VISUAL['my-thoughts']!).ink}
+                  />
+                </View>
                 <View style={styles.grow}>
                   <Text style={styles.promptBannerLabel}>{selected.label}</Text>
                   {selected.question ? (
@@ -313,24 +354,26 @@ export function JournalScreen() {
                 </View>
               </View>
             ) : null}
-            <View style={[styles.paper, hideChrome && styles.paperFocus]}>
+            <View style={[styles.paper, focused && styles.paperFocus]}>
+              <Text style={styles.fieldLabel}>Title (optional)</Text>
               <TextInput
                 value={title}
                 onChangeText={setTitle}
                 maxLength={config.title_max}
-                placeholder="Title (optional)"
-                placeholderTextColor={customer.muted}
+                placeholder="Give this entry a short title"
+                placeholderTextColor={toolPalette.muted}
                 accessibilityLabel="Journal title, optional"
                 style={styles.titleInput}
                 onFocus={() => setFocused(true)}
               />
               <View style={styles.paperRule} />
+              <Text style={styles.fieldLabel}>What&apos;s on your mind?</Text>
               <TextInput
                 value={body}
                 onChangeText={setBody}
                 maxLength={config.body_max}
                 placeholder="Start writing…"
-                placeholderTextColor={customer.muted}
+                placeholderTextColor={toolPalette.muted}
                 multiline
                 textAlignVertical="top"
                 accessibilityLabel="Journal body"
@@ -349,7 +392,7 @@ export function JournalScreen() {
             </View>
             {errorMessage ? (
               <View style={styles.errorBox} accessibilityLabel={errorMessage}>
-                <Ionicons name="alert-circle" size={18} color={customer.danger} />
+                <Ionicons name="alert-circle" size={18} color={toolPalette.danger} />
                 <Text style={styles.errorText}>{errorMessage}</Text>
               </View>
             ) : null}
@@ -361,32 +404,105 @@ export function JournalScreen() {
             title={save.data.entry.title}
             promptLabel={save.data.entry.prompt_label}
             created={save.data.created}
-            onAgain={() => {
-              restart();
-              setStep('prompt');
-            }}
+            onAgain={restart}
+            onHistory={() => setStep('history')}
           />
+        ) : null}
+
+        {activeStep === 'history' ? (
+          <FadeInView key="history" style={styles.step}>
+            <Text style={styles.screenTitle}>My Journal</Text>
+            <Text style={styles.screenLead}>Your saved entries from this YuktiOne account.</Text>
+            {history.isLoading ? (
+              <ActivityIndicator color={toolPalette.teal} />
+            ) : history.isError ? (
+              <Text style={styles.empty}>Could not load history. Try again later.</Text>
+            ) : historyEntries.length === 0 ? (
+              <Text style={styles.empty}>No journal entries yet.</Text>
+            ) : (
+              historyEntries.map((entry) => <HistoryCard key={entry.id} entry={entry} />)
+            )}
+            <TextLink label="Back" onPress={() => setStep('welcome')} />
+          </FadeInView>
         ) : null}
       </KeyboardAvoidingView>
     </CustomerPage>
   );
 }
 
-function IntroArt({ compact }: { compact?: boolean }) {
+function WelcomePanel({
+  onStart,
+  onHistory,
+  showCta,
+  compact,
+}: {
+  onStart: () => void;
+  onHistory?: () => void;
+  showCta: boolean;
+  compact?: boolean;
+}) {
+  const reduceMotion = useReducedMotion();
+  const enter = useSharedValue(reduceMotion ? 1 : 0);
+  useEffect(() => {
+    enter.value = withTiming(1, {
+      duration: reduceMotion ? 0 : 520,
+      easing: Easing.out(Easing.cubic),
+    });
+  }, [enter, reduceMotion]);
+  const artStyle = useAnimatedStyle(() => ({
+    opacity: enter.value,
+    transform: [{ scale: 0.94 + enter.value * 0.06 }],
+  }));
+
   return (
-    <View style={[styles.introArt, compact && styles.introArtCompact]}>
-      <BrandGradient
-        colors={[customer.lavender, customer.mint, customer.cream]}
-        angle={145}
-        style={StyleSheet.absoluteFill}
-      />
-      <RemoteImage
-        uri={resolveImageUrl(ILLUSTRATION)}
-        resizeMode="contain"
-        background="transparent"
-        label="Digital Journal"
-        style={compact ? styles.introImageCompact : styles.introImage}
-      />
+    <View style={styles.welcome}>
+      <Animated.View style={[styles.heroWrap, artStyle]}>
+        <View style={styles.heroGlow} />
+        <Image
+          source={HERO}
+          style={[styles.heroImage, compact && styles.heroImageCompact]}
+          resizeMode="contain"
+          accessibilityLabel="Digital Journal illustration"
+        />
+      </Animated.View>
+      <Text style={styles.kicker}>YUKTIONE · WELLNESS</Text>
+      <Text style={styles.heroTitle}>Digital Journal</Text>
+      <Text style={styles.heroBody}>
+        A safe space to reflect, release thoughts and understand yourself better.
+      </Text>
+      <View style={styles.featureCard}>
+        <FeatureRow icon="book-outline" title="Write freely and privately" body="Your words stay on your YuktiOne account." />
+        <FeatureRow icon="leaf-outline" title="Reflect on your thoughts" body="Six guided prompts from the website." />
+        <FeatureRow icon="analytics-outline" title="Build self-awareness" body="Revisit saved entries anytime in history." />
+      </View>
+      {showCta ? (
+        <>
+          <PrimaryAction label="Start Journaling" icon="arrow-forward" onPress={onStart} />
+          {onHistory ? <TextLink label="View journal" onPress={onHistory} /> : null}
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+function FeatureRow({
+  icon,
+  title,
+  body,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  body: string;
+}) {
+  return (
+    <View style={styles.featureRow}>
+      <View style={styles.featureIcon}>
+        <Ionicons name={icon} size={16} color={toolPalette.teal} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.featureTitle}>{title}</Text>
+        <Text style={styles.featureBody}>{body}</Text>
+      </View>
     </View>
   );
 }
@@ -415,7 +531,7 @@ function PromptCard({
       scale.value = selected ? 1.02 : 1;
       return;
     }
-    scale.value = withSpring(selected ? 1.02 : 1, motion.spring.soft);
+    scale.value = withSpring(selected ? 1.03 : 1, motion.spring.soft);
   }, [reduceMotion, scale, selected]);
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -437,7 +553,7 @@ function PromptCard({
             <Ionicons name={visual.icon} size={22} color={visual.ink} />
           </View>
           <View style={styles.grow}>
-            <Text style={styles.promptLabel}>{label}</Text>
+            <Text style={[styles.promptLabel, selected && styles.promptLabelOn]}>{label}</Text>
             {question ? (
               <Text style={styles.promptQuestion} numberOfLines={2}>
                 {question}
@@ -445,7 +561,7 @@ function PromptCard({
             ) : null}
           </View>
           {selected ? (
-            <Ionicons name="checkmark-circle" size={22} color={customer.teal} />
+            <Ionicons name="checkmark-circle" size={22} color={toolPalette.teal} />
           ) : (
             <View style={styles.radio} />
           )}
@@ -460,23 +576,22 @@ function SuccessPanel({
   promptLabel,
   created,
   onAgain,
+  onHistory,
 }: {
   title: string | null;
   promptLabel: string | null;
   created: boolean;
   onAgain: () => void;
+  onHistory: () => void;
 }) {
   const reduceMotion = useReducedMotion();
   const progress = useSharedValue(reduceMotion ? 1 : 0);
 
   useEffect(() => {
-    if (reduceMotion) {
-      progress.value = 1;
-      return;
-    }
-    progress.value = withSequence(
-      withTiming(1, { duration: 650, easing: Easing.out(Easing.cubic) }),
-    );
+    progress.value = withTiming(1, {
+      duration: reduceMotion ? 0 : 650,
+      easing: Easing.out(Easing.cubic),
+    });
   }, [progress, reduceMotion]);
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -484,32 +599,97 @@ function SuccessPanel({
     transform: [{ scale: 0.94 + progress.value * 0.06 }],
   }));
 
+  const artStyle = useAnimatedStyle(() => ({
+    opacity: progress.value,
+    transform: [{ translateY: (1 - progress.value) * 12 }, { scale: 0.96 + progress.value * 0.04 }],
+  }));
+
   return (
     <FadeInView style={styles.step}>
-      <Animated.View style={[styles.successCard, animatedStyle]}>
-        <View style={styles.successIcon}>
-          <Ionicons name="checkmark-circle" size={42} color={customer.teal} />
+      <Text style={styles.screenTitle}>Journal Saved</Text>
+      <Animated.View style={[styles.banner, animatedStyle]}>
+        <View style={styles.bannerCheck}>
+          <Ionicons name="checkmark" size={28} color={toolPalette.white} />
         </View>
-        <Text style={styles.successTitle} accessibilityRole="header">
-          Your Thoughts Are Saved
-        </Text>
-        <View style={styles.savedTag}>
-          <Ionicons name="cloud-done-outline" size={14} color={customer.teal} />
-          <Text style={styles.savedTagText}>Saved to your account</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.bannerEyebrow}>Saved to your account</Text>
+          <Text style={styles.bannerTitle}>Your entry is saved!</Text>
         </View>
-        <Text style={styles.successBody}>
-          Your journal entry has been saved to your account.
+      </Animated.View>
+
+      <Animated.View style={[styles.successArtWrap, artStyle]}>
+        <Image
+          source={SUCCESS_ART}
+          style={styles.successArt}
+          resizeMode="contain"
+          accessibilityLabel="Open journal illustration"
+        />
+      </Animated.View>
+
+      <Text style={styles.successBody}>
+        Your thoughts have been saved to your journal. Journaling helps you process your thoughts and gain
+        perspective.
+      </Text>
+
+      <View style={styles.reflectionCard}>
+        <View style={styles.reflectionHead}>
+          <Ionicons name="sparkles-outline" size={16} color={toolPalette.lavenderInk} />
+          <Text style={styles.reflectionTitle}>Today&apos;s Reflection</Text>
+        </View>
+        <Text style={styles.reflectionText}>
+          {created
+            ? 'You took time for yourself today. That’s a meaningful step towards emotional well-being.'
+            : 'This entry was already saved — nothing was duplicated.'}
         </Text>
         {title ? <Text style={styles.successMetaTitle}>{title}</Text> : null}
         {promptLabel ? <Text style={styles.successMeta}>{promptLabel}</Text> : null}
-        {!created ? (
-          <Text style={styles.retryNote}>This was already saved — nothing was duplicated.</Text>
-        ) : null}
-        <PrimaryAction label="View My Progress" onPress={() => router.push('/progress')} />
-        <TextLink label="Write Another" onPress={onAgain} />
-        <TextLink label="Back to Tools" onPress={() => router.replace('/(tabs)/tools')} />
-      </Animated.View>
+      </View>
+
+      <View style={styles.actionRow}>
+        <SecondaryAction label="View Journal" icon="book-outline" onPress={onHistory} />
+        <PrimaryAction label="Write Again" icon="create-outline" compact onPress={onAgain} />
+      </View>
+      <TextLink label="Back to Tools" onPress={() => router.replace('/(tabs)/tools')} />
     </FadeInView>
+  );
+}
+
+function HistoryCard({ entry }: { entry: JournalEntry }) {
+  const visual = PROMPT_VISUAL[entry.prompt_key ?? ''] ?? PROMPT_VISUAL['my-thoughts']!;
+  return (
+    <View style={styles.historyCard}>
+      <View style={[styles.historyIcon, { backgroundColor: visual.tint }]}>
+        <Ionicons name={visual.icon} size={18} color={visual.ink} />
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <View style={styles.historyTop}>
+          <Text style={styles.historyTitle} numberOfLines={1}>
+            {entry.title?.trim() || entry.prompt_label || 'Journal entry'}
+          </Text>
+          <Text style={styles.historyDate}>{formatStamp(entry.written_at)}</Text>
+        </View>
+        {entry.prompt_label ? (
+          <Text style={styles.historyMeta} numberOfLines={1}>
+            {entry.prompt_label}
+          </Text>
+        ) : null}
+        {entry.excerpt ? (
+          <Text style={styles.historyNote} numberOfLines={2}>
+            {entry.excerpt}
+          </Text>
+        ) : null}
+      </View>
+      <Ionicons name="chevron-forward" size={16} color={toolPalette.muted} />
+    </View>
+  );
+}
+
+function WaveDecor() {
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <View style={styles.waveTeal} />
+      <View style={styles.waveLavender} />
+    </View>
   );
 }
 
@@ -519,12 +699,14 @@ function PrimaryAction({
   disabled,
   loading,
   icon,
+  compact,
 }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
   loading?: boolean;
   icon?: keyof typeof Ionicons.glyphMap;
+  compact?: boolean;
 }) {
   const inactive = disabled || loading;
   return (
@@ -534,11 +716,28 @@ function PrimaryAction({
       accessibilityState={{ disabled: Boolean(inactive), busy: Boolean(loading) }}
       disabled={inactive}
       onPress={onPress}
-      style={[styles.primary, inactive && styles.primaryDisabled]}
+      style={[styles.primary, compact && styles.primaryCompact, inactive && styles.primaryDisabled]}
     >
-      {loading ? <ActivityIndicator color={customer.white} /> : null}
-      {!loading && icon ? <Ionicons name={icon} size={18} color={customer.white} /> : null}
-      <Text style={styles.primaryText}>{label}</Text>
+      {loading ? <ActivityIndicator color={toolPalette.white} /> : null}
+      {!loading && icon ? <Ionicons name={icon} size={18} color={toolPalette.white} /> : null}
+      {!loading ? <Text style={styles.primaryText}>{label}</Text> : null}
+    </PressableScale>
+  );
+}
+
+function SecondaryAction({
+  label,
+  onPress,
+  icon,
+}: {
+  label: string;
+  onPress: () => void;
+  icon?: keyof typeof Ionicons.glyphMap;
+}) {
+  return (
+    <PressableScale accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.secondary}>
+      {icon ? <Ionicons name={icon} size={16} color={toolPalette.teal} /> : null}
+      <Text style={styles.secondaryText}>{label}</Text>
     </PressableScale>
   );
 }
@@ -567,7 +766,7 @@ function StateCard({
   return (
     <View style={styles.state}>
       <View style={styles.stateIcon}>
-        <Ionicons name={icon} size={22} color={customer.teal} />
+        <Ionicons name={icon} size={22} color={toolPalette.teal} />
       </View>
       <Text style={styles.stateTitle}>{title}</Text>
       <Text style={styles.stateBody}>{body}</Text>
@@ -578,36 +777,78 @@ function StateCard({
 
 const styles = StyleSheet.create({
   flex: { flex: 1, gap: 14 },
-  step: { gap: 14, marginTop: 4 },
+  step: { gap: 14, marginTop: 4, paddingBottom: 12 },
   footerStack: { gap: 10 },
   grow: { flex: 1, gap: 2 },
+  welcome: { gap: 14 },
 
-  introArt: {
-    height: 156,
-    borderRadius: 22,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...shadows.sm,
+  heroWrap: { alignItems: 'center', justifyContent: 'center', marginTop: 2 },
+  heroGlow: {
+    position: 'absolute',
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    backgroundColor: toolPalette.lavender,
+    opacity: 0.55,
   },
-  introArtCompact: { height: 88 },
-  introImage: { width: '72%', height: 128 },
-  introImageCompact: { width: '48%', height: 72 },
-
-  welcomeNote: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    padding: 14,
-    borderRadius: 16,
-    backgroundColor: customer.mint,
+  heroImage: { width: 236, height: 198, borderRadius: 24 },
+  heroImageCompact: { width: 188, height: 158, borderRadius: 20 },
+  kicker: {
+    textAlign: 'center',
+    fontFamily: customerFonts.bold,
+    fontSize: 11,
+    letterSpacing: 1.2,
+    color: toolPalette.teal,
   },
-  welcomeNoteText: {
-    flex: 1,
+  heroTitle: {
+    textAlign: 'center',
+    fontFamily: customerFonts.bold,
+    fontSize: 28,
+    letterSpacing: -0.5,
+    color: toolPalette.navy,
+  },
+  heroBody: {
+    textAlign: 'center',
     fontFamily: customerFonts.regular,
     fontSize: 14,
-    lineHeight: 20,
-    color: customer.body,
+    lineHeight: 21,
+    color: toolPalette.muted,
+    paddingHorizontal: 6,
+  },
+  featureCard: {
+    backgroundColor: toolPalette.white,
+    borderRadius: 20,
+    padding: 16,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: toolPalette.line,
+    ...shadows.sm,
+  },
+  featureRow: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  featureIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: toolPalette.mint,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  featureTitle: { fontFamily: customerFonts.semibold, fontSize: 14, color: toolPalette.navy },
+  featureBody: { fontFamily: customerFonts.regular, fontSize: 12.5, color: toolPalette.muted, lineHeight: 17 },
+
+  screenTitle: {
+    textAlign: 'center',
+    fontFamily: customerFonts.bold,
+    fontSize: 22,
+    color: toolPalette.navy,
+  },
+  screenLead: {
+    textAlign: 'center',
+    fontFamily: customerFonts.regular,
+    fontSize: 13.5,
+    color: toolPalette.muted,
+    marginTop: -6,
+    lineHeight: 19,
   },
 
   promptList: { gap: 10 },
@@ -615,13 +856,14 @@ const styles = StyleSheet.create({
   promptCard: {
     borderRadius: 18,
     borderWidth: 1.5,
-    borderColor: customer.line,
-    backgroundColor: customer.white,
+    borderColor: toolPalette.line,
+    backgroundColor: toolPalette.white,
     ...shadows.sm,
   },
   promptCardOn: {
-    borderColor: customer.teal,
-    backgroundColor: customer.cream,
+    borderColor: toolPalette.teal,
+    borderWidth: 2,
+    backgroundColor: toolPalette.mint,
     ...shadows.md,
   },
   promptInner: {
@@ -642,20 +884,21 @@ const styles = StyleSheet.create({
   promptLabel: {
     fontFamily: customerFonts.bold,
     fontSize: 16,
-    color: customer.navy,
+    color: toolPalette.navy,
   },
+  promptLabelOn: { color: toolPalette.tealDark },
   promptQuestion: {
     fontFamily: customerFonts.regular,
     fontSize: 13,
     lineHeight: 18,
-    color: customer.body,
+    color: toolPalette.body,
   },
   radio: {
     width: 22,
     height: 22,
     borderRadius: 11,
     borderWidth: 1.5,
-    borderColor: customer.line,
+    borderColor: toolPalette.line,
   },
 
   promptBanner: {
@@ -665,51 +908,65 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
     borderRadius: 16,
-    backgroundColor: customer.lavender,
+    backgroundColor: toolPalette.lavender,
+  },
+  promptBannerIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   promptBannerLabel: {
     fontFamily: customerFonts.bold,
     fontSize: 13,
-    color: customer.tealDark,
+    color: toolPalette.tealDark,
   },
   promptBannerQuestion: {
     fontFamily: customerFonts.regular,
     fontSize: 13,
     lineHeight: 18,
-    color: customer.body,
+    color: toolPalette.body,
   },
 
   paper: {
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: customer.line,
-    backgroundColor: customer.white,
+    borderColor: toolPalette.line,
+    backgroundColor: toolPalette.white,
     padding: 16,
-    gap: 10,
+    gap: 8,
     ...shadows.sm,
   },
   paperFocus: {
-    borderColor: customer.teal,
+    borderColor: toolPalette.teal,
     ...shadows.md,
+  },
+  fieldLabel: {
+    fontFamily: customerFonts.semibold,
+    fontSize: 13,
+    color: toolPalette.navy,
   },
   titleInput: {
     fontFamily: customerFonts.bold,
-    fontSize: 18,
-    color: customer.navy,
+    fontSize: 17,
+    color: toolPalette.navy,
     paddingVertical: 4,
+    minHeight: 44,
   },
   paperRule: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: customer.line,
+    backgroundColor: toolPalette.line,
+    marginVertical: 4,
   },
   bodyInput: {
     minHeight: 180,
     fontFamily: customerFonts.regular,
     fontSize: 16,
     lineHeight: 26,
-    color: customer.navy,
+    color: toolPalette.navy,
   },
-  bodyInputFocus: { minHeight: 260 },
+  bodyInputFocus: { minHeight: 240 },
   counters: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -718,7 +975,7 @@ const styles = StyleSheet.create({
   counter: {
     fontFamily: customerFonts.medium,
     fontSize: 12,
-    color: customer.muted,
+    color: toolPalette.muted,
   },
 
   errorBox: {
@@ -734,106 +991,149 @@ const styles = StyleSheet.create({
     fontFamily: customerFonts.medium,
     fontSize: 13,
     lineHeight: 19,
-    color: customer.danger,
+    color: toolPalette.danger,
   },
 
-  successCard: {
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: customer.line,
-    backgroundColor: customer.white,
-    padding: 22,
-    gap: 10,
-    alignItems: 'center',
-    ...shadows.md,
-  },
-  successIcon: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: customer.mint,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 4,
-  },
-  successTitle: {
-    fontFamily: customerFonts.bold,
-    fontSize: 24,
-    color: customer.navy,
-    letterSpacing: -0.3,
-    textAlign: 'center',
-  },
-  savedTag: {
+  banner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    backgroundColor: customer.mint,
+    gap: 14,
+    borderRadius: 22,
+    padding: 16,
+    backgroundColor: toolPalette.teal,
+    ...shadows.md,
   },
-  savedTagText: {
-    fontFamily: customerFonts.bold,
-    fontSize: 12,
-    color: customer.tealDark,
+  bannerCheck: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: 'rgba(255,255,255,0.22)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
+  bannerEyebrow: { fontFamily: customerFonts.medium, fontSize: 12, color: 'rgba(255,255,255,0.8)' },
+  bannerTitle: { fontFamily: customerFonts.bold, fontSize: 20, color: toolPalette.white, marginTop: 2 },
+
+  successArtWrap: { alignItems: 'center', justifyContent: 'center' },
+  successArt: { width: 180, height: 150 },
   successBody: {
     fontFamily: customerFonts.regular,
     fontSize: 14,
-    lineHeight: 20,
-    color: customer.body,
+    lineHeight: 21,
+    color: toolPalette.body,
     textAlign: 'center',
+    paddingHorizontal: 4,
+  },
+  reflectionCard: {
+    borderRadius: 18,
+    padding: 16,
+    gap: 8,
+    backgroundColor: toolPalette.lavender,
+  },
+  reflectionHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  reflectionTitle: { fontFamily: customerFonts.bold, fontSize: 14, color: toolPalette.lavenderInk },
+  reflectionText: {
+    fontFamily: customerFonts.regular,
+    fontSize: 14,
+    lineHeight: 21,
+    fontStyle: 'italic',
+    color: toolPalette.body,
   },
   successMetaTitle: {
     fontFamily: customerFonts.bold,
-    fontSize: 16,
-    color: customer.navy,
-    textAlign: 'center',
+    fontSize: 15,
+    color: toolPalette.navy,
+    marginTop: 4,
   },
   successMeta: {
     fontFamily: customerFonts.regular,
     fontSize: 13,
-    color: customer.muted,
-    textAlign: 'center',
-    marginBottom: 4,
-  },
-  retryNote: {
-    fontFamily: customerFonts.medium,
-    fontSize: 12,
-    color: customer.muted,
-    textAlign: 'center',
+    color: toolPalette.muted,
   },
 
+  actionRow: { flexDirection: 'row', gap: 10 },
   primary: {
     minHeight: 52,
     borderRadius: 16,
-    backgroundColor: customer.teal,
+    backgroundColor: toolPalette.teal,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
     gap: 8,
     paddingHorizontal: 18,
-    ...shadows.brand,
+    ...shadows.sm,
   },
+  primaryCompact: { flex: 1 },
   primaryDisabled: { opacity: 0.45 },
-  primaryText: {
-    fontFamily: customerFonts.bold,
-    fontSize: 16,
-    color: customer.white,
+  primaryText: { fontFamily: customerFonts.bold, fontSize: 16, color: toolPalette.white },
+  secondary: {
+    flex: 1,
+    minHeight: 52,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: toolPalette.teal,
+    backgroundColor: toolPalette.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 6,
   },
+  secondaryText: { fontFamily: customerFonts.bold, fontSize: 15, color: toolPalette.teal },
   linkBtn: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  link: {
-    fontFamily: customerFonts.bold,
-    fontSize: 14,
-    color: customer.teal,
+  link: { fontFamily: customerFonts.bold, fontSize: 14, color: toolPalette.tealDark },
+
+  historyCard: {
+    flexDirection: 'row',
+    gap: 12,
+    padding: 14,
+    borderRadius: 18,
+    backgroundColor: toolPalette.white,
+    borderWidth: 1,
+    borderColor: toolPalette.line,
+    alignItems: 'center',
+    ...shadows.sm,
+  },
+  historyIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  historyTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  historyTitle: { fontFamily: customerFonts.bold, fontSize: 15, color: toolPalette.navy, flexShrink: 1 },
+  historyDate: { fontFamily: customerFonts.medium, fontSize: 11, color: toolPalette.muted },
+  historyMeta: { fontFamily: customerFonts.regular, fontSize: 12, color: toolPalette.muted },
+  historyNote: { fontFamily: customerFonts.regular, fontSize: 13, color: toolPalette.body, lineHeight: 18 },
+  empty: { textAlign: 'center', fontFamily: customerFonts.medium, fontSize: 14, color: toolPalette.muted },
+
+  waveTeal: {
+    position: 'absolute',
+    bottom: -50,
+    left: -70,
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    backgroundColor: toolPalette.mint,
+    opacity: 0.35,
+  },
+  waveLavender: {
+    position: 'absolute',
+    bottom: -30,
+    right: -60,
+    width: 180,
+    height: 180,
+    borderRadius: 90,
+    backgroundColor: toolPalette.lavender,
+    opacity: 0.4,
   },
 
   state: {
     marginTop: 20,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: customer.line,
-    backgroundColor: customer.white,
+    borderColor: toolPalette.line,
+    backgroundColor: toolPalette.white,
     padding: 20,
     gap: 8,
   },
@@ -841,21 +1141,17 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: customer.mint,
+    backgroundColor: toolPalette.mint,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 4,
   },
-  stateTitle: {
-    fontFamily: customerFonts.bold,
-    fontSize: 17,
-    color: customer.navy,
-  },
+  stateTitle: { fontFamily: customerFonts.bold, fontSize: 17, color: toolPalette.navy },
   stateBody: {
     fontFamily: customerFonts.regular,
     fontSize: 14,
     lineHeight: 20,
-    color: customer.body,
+    color: toolPalette.body,
     marginBottom: 8,
   },
 });

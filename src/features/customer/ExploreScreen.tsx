@@ -25,6 +25,7 @@ import {
   toolHref,
   toolVisual,
 } from '@/features/customer/liveCatalog';
+import { ProgrammeEventCard } from '@/features/customer/programmes/ProgrammeEventCard';
 import { CustomerPage, IconButton, SectionTitle } from '@/features/customer/ui';
 import {
   fetchExperts,
@@ -38,6 +39,12 @@ import { resolveImageUrl, websiteImage } from '@/services/media/imageUrl';
 import { matchesCategory, selectTools, useToolsCatalogue, websiteListed } from '@/features/tools/toolsCatalogue';
 import { hapticSelection } from '@/services/feedback/haptics';
 import { customer, customerFonts, shadows } from '@/theme';
+
+function startOfToday(): Date {
+  const date = new Date();
+  date.setHours(0, 0, 0, 0);
+  return date;
+}
 
 const LIVE = !FRONTEND_ONLY && isApiConfigured();
 const GAP = 12;
@@ -526,8 +533,10 @@ function ProgrammesPanel({
 }) {
   const columns = width >= 600 ? 2 : 1;
   const cardWidth = tileWidth(width, columns);
+  const today = useMemo(() => startOfToday(), []);
+  const skeletonHeight = Math.round(cardWidth * 0.52) + 120;
 
-  if (query.isPending) return <ListSkeleton count={2} width={cardWidth} height={250} columns={columns} />;
+  if (query.isPending) return <ListSkeleton count={2} width={cardWidth} height={skeletonHeight} columns={columns} />;
   if (query.isError) return <ErrorState what="programmes" onRetry={() => void query.refetch()} />;
 
   const list = query.data ?? [];
@@ -546,7 +555,7 @@ function ProgrammesPanel({
     <View style={styles.panel}>
       <View style={styles.grid}>
         {list.map((event) => (
-          <ProgrammeCard key={event.id} event={event} width={cardWidth} />
+          <ProgrammeEventCard key={event.id} event={event} width={cardWidth} today={today} />
         ))}
       </View>
       <Text style={styles.caption}>Enrolment isn&apos;t available in the app yet.</Text>
@@ -650,39 +659,6 @@ const ToolCard = memo(function ToolCard({ tool, width }: { tool: ApiTool; width:
             <Text style={styles.websiteText}>On the website</Text>
           </View>
         )}
-      </View>
-    </PressCard>
-  );
-});
-
-const ProgrammeCard = memo(function ProgrammeCard({ event, width }: { event: ApiProgrammeEvent; width: number }) {
-  const date = new Date(event.date);
-  const when = Number.isNaN(date.getTime())
-    ? null
-    : date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-  return (
-    <PressCard
-      onPress={() => router.push('/programmes')}
-      label={event.heading}
-      hint="Opens Programmes"
-      style={[styles.programme, { width }]}
-    >
-      <RemoteImage uri={resolveImageUrl(event.card_image_url)} style={styles.programmeImage} />
-      <View style={styles.programmeBody}>
-        <Text style={styles.programmeTitle} numberOfLines={2}>
-          {event.heading}
-        </Text>
-        <Text style={styles.metaText} numberOfLines={1}>
-          {[when, event.mini_heading].filter(Boolean).join(' · ')}
-        </Text>
-        {event.professional?.name ? (
-          <Text style={styles.metaText} numberOfLines={1}>
-            With {event.professional.name}
-          </Text>
-        ) : null}
-        {event.starting_fees ? (
-          <Text style={styles.programmeFee}>From {formatInr(event.starting_fees)}</Text>
-        ) : null}
       </View>
     </PressCard>
   );
@@ -899,18 +875,6 @@ const styles = StyleSheet.create({
   toolName: { fontFamily: customerFonts.bold, fontSize: 14, lineHeight: 18, color: customer.navy },
   toolBlurb: { fontFamily: customerFonts.regular, fontSize: 12, lineHeight: 17, color: customer.body },
   toolLink: { marginTop: 'auto', paddingTop: 8 },
-
-  programme: {
-    borderRadius: 18,
-    backgroundColor: customer.white,
-    borderWidth: 1,
-    borderColor: customer.line,
-    overflow: 'hidden',
-  },
-  programmeImage: { height: 150 },
-  programmeBody: { padding: 14, gap: 4 },
-  programmeTitle: { fontFamily: customerFonts.bold, fontSize: 16, lineHeight: 21, color: customer.navy },
-  programmeFee: { fontFamily: customerFonts.bold, fontSize: 13, color: customer.teal, marginTop: 2 },
 
   caption: { fontFamily: customerFonts.regular, fontSize: 12, lineHeight: 17, color: customer.muted },
   viewAll: {

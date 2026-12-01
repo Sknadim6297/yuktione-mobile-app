@@ -21,6 +21,7 @@ import { WaterIntakeScreen } from '@/features/tools/water/WaterIntakeScreen';
 import { CareerInterestScreen } from '@/features/tools/career/CareerInterestScreen';
 import { NutritionScreen } from '@/features/tools/nutrition/NutritionScreen';
 import { SkillsStrengthsScreen } from '@/features/tools/skills/SkillsStrengthsScreen';
+import { DebtEmiScreen } from '@/features/tools/debtEmi/DebtEmiScreen';
 import { TarotReflectionScreen } from '@/features/tools/tarot/TarotReflectionScreen';
 import { WeightJourneyScreen } from '@/features/tools/weight/WeightJourneyScreen';
 import { PfmToolScreen } from '@/features/tools/pfm/PfmToolScreen';
@@ -81,6 +82,9 @@ export default function ToolDetailRoute() {
   }
   if (id === 'tarot' || id === 'tarot-reflection') {
     return <TarotReflectionScreen />;
+  }
+  if (id === 'debt-emi' || id === 'debt-emi-calculator') {
+    return <DebtEmiScreen />;
   }
 
   const pfmWebsiteSlug = resolvePfmWebsiteSlug(id);

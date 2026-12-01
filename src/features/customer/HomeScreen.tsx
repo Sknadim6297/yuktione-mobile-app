@@ -395,7 +395,10 @@ export function HomeScreen() {
                   {events.isPending || events.isError || (events.data?.length ?? 0) > 0 ? (
                     <HomeSection title="Programmes and events" onSeeAll={() => router.push('/programmes')}>
                       {events.isPending ? (
-                        <RailSkeleton width={eventCardWidth(contentWidth)} height={136} />
+                        <RailSkeleton
+                          width={eventCardWidth(contentWidth)}
+                          height={Math.round(eventCardWidth(contentWidth) * 0.58) + 120}
+                        />
                       ) : events.isError ? (
                         <HomeNotice
                           text="We couldn't load programmes right now."

@@ -29,17 +29,17 @@ export const brand = {
   underline: '#F4A0C6',
 
   /**
-   * Wellness / psychology-tool accents (approved for premium native tools).
-   * Kept separate from plum customer chrome so Home/Explore stay brand-plum.
+   * Legacy wellness-teal tokens — kept for any leftover imports.
+   * New / premium tool chrome should use plum via `toolPalette` / `customer`.
    */
-  wellnessTeal: '#36877F',
-  wellnessTealDark: '#2C6E68',
-  wellnessTealSoft: '#E8F3F1',
-  wellnessTealSoftDeep: '#D5EBE7',
-  wellnessNavy: '#142B4D',
-  wellnessCream: '#F7F3EC',
-  wellnessLavender: '#EDE8F6',
-  wellnessLavenderInk: '#5B4B8A',
+  wellnessTeal: '#8A0F4D',
+  wellnessTealDark: '#6E0B3C',
+  wellnessTealSoft: '#F8EAF1',
+  wellnessTealSoftDeep: '#F0D4E2',
+  wellnessNavy: '#1A1A22',
+  wellnessCream: '#FFF1F6',
+  wellnessLavender: '#FCE8F1',
+  wellnessLavenderInk: '#C3196B',
 } as const;
 
 /** Gradient stops as used on the website (CSS linear-gradient equivalents). */

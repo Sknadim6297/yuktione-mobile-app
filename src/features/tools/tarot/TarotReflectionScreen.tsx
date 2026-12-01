@@ -29,6 +29,7 @@ import { CustomerPage, IconButton } from '@/features/customer/ui';
 import { ToolProgress } from '@/features/tools/chrome/ToolProgress';
 import { ToolSkeleton } from '@/features/tools/chrome/ToolSkeleton';
 import { ToolStepHeader } from '@/features/tools/chrome/ToolStepHeader';
+import { TarotFanDeck } from '@/features/tools/tarot/TarotFanDeck';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { MySpaceRequestError } from '@/services/api/mySpace';
 import {
@@ -417,8 +418,8 @@ export function TarotReflectionScreen() {
           </View>
           {account.enabled ? (
             <PrimaryAction
-              label={startMutation.isPending ? 'Starting…' : 'Start a Reading'}
-              icon="play"
+              label={startMutation.isPending ? 'Starting…' : 'Start Reflection'}
+              icon="sparkles"
               loading={startMutation.isPending}
               onPress={() => {
                 setErrorMessage(null);
@@ -428,7 +429,9 @@ export function TarotReflectionScreen() {
           ) : (
             <>
               <SignInToSave what="tarot reading" />
-              <Text style={styles.hint}>You can browse focus areas and spreads. Sign in to draw cards and save.</Text>
+              <Text style={styles.hint}>
+                Sign in to draw cards, reveal your reflection, and save it to your account.
+              </Text>
             </>
           )}
           {errorMessage ? <ErrorBox message={errorMessage} /> : null}
@@ -666,34 +669,14 @@ export function TarotReflectionScreen() {
           {fanQuery.isLoading || !displayFan ? (
             <ToolSkeleton rows={4} />
           ) : (
-            <View style={styles.fanGrid} accessibilityLabel="Facedown tarot cards">
-              {displayFan.tokens.map((token, index) => {
-                const picked = displayFan.selected_tokens.includes(token);
-                const busy = picking || pickMutation.isPending || revealMutation.isPending;
-                return (
-                  <PressableScale
-                    key={token}
-                    accessibilityRole="button"
-                    accessibilityLabel={
-                      picked
-                        ? `Card ${index + 1} already selected`
-                        : `Draw facedown card ${index + 1} for ${nextPosition}`
-                    }
-                    accessibilityState={{ disabled: picked || busy }}
-                    disabled={picked || busy}
-                    onPress={() => handlePick(token)}
-                    style={[
-                      styles.facedown,
-                      picked && styles.facedownPicked,
-                      busy && !picked && styles.facedownBusy,
-                    ]}
-                  >
-                    <View style={styles.facedownMark} />
-                    <Text style={styles.facedownHint}>{picked ? 'Selected' : 'Draw'}</Text>
-                  </PressableScale>
-                );
-              })}
-            </View>
+            <TarotFanDeck
+              tokens={displayFan.tokens}
+              selectedTokens={displayFan.selected_tokens}
+              nextLabel={nextPosition}
+              busy={picking || pickMutation.isPending || revealMutation.isPending}
+              reduceMotion={reduceMotion}
+              onPick={handlePick}
+            />
           )}
           <Text style={styles.hint}>
             Card identities stay hidden until you finish drawing. Selections cannot be changed after
@@ -1192,30 +1175,6 @@ const styles = StyleSheet.create({
   positionCurrent: { borderColor: toolPalette.teal, backgroundColor: toolPalette.mint },
   positionText: { fontFamily: customerFonts.medium, fontSize: 11, color: toolPalette.muted },
   positionTextOn: { fontFamily: customerFonts.semibold, color: toolPalette.navy },
-
-  fanGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
-  facedown: {
-    width: '22%',
-    minWidth: 72,
-    aspectRatio: 0.68,
-    borderRadius: 12,
-    backgroundColor: toolPalette.navy,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    ...shadows.sm,
-  },
-  facedownPicked: { opacity: 0.45 },
-  facedownBusy: { opacity: 0.75 },
-  facedownMark: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
-    borderWidth: 2,
-    borderColor: toolPalette.lavender,
-    opacity: 0.7,
-  },
-  facedownHint: { fontFamily: customerFonts.medium, fontSize: 10, color: toolPalette.cream },
 
   revealWait: { flexDirection: 'row', alignItems: 'center', gap: 10 },
 

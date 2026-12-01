@@ -20,9 +20,12 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { FocalImage } from '@/components/brand';
 import { openCategory } from '@/features/categories/categoryHub';
-import { formatInr } from '@/features/customer/content';
 import { PressCard, RemoteImage, Skeleton } from '@/features/customer/home/media';
 import { expertInitials, expertTint, openLiveTool, toolVisual } from '@/features/customer/liveCatalog';
+import {
+  ProgrammeEventCard,
+  programmeRailWidth,
+} from '@/features/customer/programmes/ProgrammeEventCard';
 import { ToolTile, toolTileHeight } from '@/features/tools/ToolTile';
 import { resolveToolGrid } from '@/features/tools/toolGridLayout';
 import type { ApiExpert, ApiExpertCategory, ApiProgrammeEvent, ApiTool } from '@/services/api/catalog';
@@ -823,13 +826,8 @@ export const ExpertCard = memo(function ExpertCard({ expert }: { expert: ApiExpe
   );
 });
 
-function eventDate(raw: string): Date | null {
-  const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(raw) ? `${raw}T00:00:00` : raw);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
 export function eventCardWidth(contentWidth: number): number {
-  return Math.round(Math.min(contentWidth * 0.86, 340));
+  return programmeRailWidth(contentWidth);
 }
 
 export const EventCard = memo(function EventCard({
@@ -841,56 +839,7 @@ export const EventCard = memo(function EventCard({
   width: number;
   today: Date;
 }) {
-  const date = eventDate(event.date);
-  const ended = date ? date < today : false;
-  const meta = [event.mini_heading, event.time, event.professional?.name].filter(Boolean).join(' · ');
-  const imageWidth = Math.round(width * 0.4);
-  return (
-    <PressCard
-      onPress={() => router.push('/programmes')}
-      label={`${event.heading}${date ? `, ${date.toDateString()}` : ''}${ended ? ', ended' : ''}`}
-      hint="Opens programmes and events"
-      style={[styles.eventCard, { width }]}
-    >
-      <RemoteImage
-        uri={resolveImageUrl(event.card_image_url)}
-        background={brand.plumSoft}
-        style={[styles.eventImage, { width: imageWidth }]}
-      >
-        {date ? (
-          <View style={styles.dateBadge}>
-            <Text style={styles.dateDay}>{date.getDate()}</Text>
-            <Text style={styles.dateMonth}>
-              {date.toLocaleDateString('en-IN', { month: 'short' })}
-            </Text>
-            <Text style={styles.dateYear}>{date.getFullYear()}</Text>
-          </View>
-        ) : null}
-      </RemoteImage>
-      <View style={styles.eventBody}>
-        {ended ? (
-          <View style={styles.endedChip}>
-            <Text style={styles.endedText}>Ended</Text>
-          </View>
-        ) : null}
-        <Text style={styles.eventTitle} numberOfLines={2}>
-          {event.heading}
-        </Text>
-        {meta ? (
-          <Text style={styles.eventMeta} numberOfLines={2}>
-            {meta}
-          </Text>
-        ) : null}
-        {event.starting_fees ? (
-          <Text style={styles.eventFee}>From {formatInr(event.starting_fees)}</Text>
-        ) : null}
-        <View style={styles.eventCta}>
-          <Text style={styles.eventCtaText}>View details</Text>
-          <Ionicons name="arrow-forward" size={13} color={brand.plum} />
-        </View>
-      </View>
-    </PressCard>
-  );
+  return <ProgrammeEventCard event={event} width={width} today={today} variant="rail" />;
 });
 
 /* ------------------------------------------------------------------ */
@@ -1116,45 +1065,6 @@ const styles = StyleSheet.create({
     color: customer.muted,
     marginTop: 2,
   },
-
-  eventCard: {
-    flexDirection: 'row',
-    minHeight: 136,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: customer.line,
-    backgroundColor: customer.white,
-    overflow: 'hidden',
-  },
-  eventImage: { alignSelf: 'stretch' },
-  dateBadge: {
-    position: 'absolute',
-    top: 8,
-    left: 8,
-    minWidth: 44,
-    paddingVertical: 4,
-    paddingHorizontal: 6,
-    borderRadius: 10,
-    backgroundColor: brand.white,
-    alignItems: 'center',
-  },
-  dateDay: { fontFamily: customerFonts.bold, fontSize: 17, lineHeight: 20, color: brand.plum },
-  dateMonth: { fontFamily: customerFonts.bold, fontSize: 10, letterSpacing: 0.6, color: customer.navy },
-  dateYear: { fontFamily: customerFonts.medium, fontSize: 9, color: customer.muted },
-  eventBody: { flex: 1, minWidth: 0, padding: 12, gap: 4 },
-  endedChip: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 999,
-    backgroundColor: brand.divider,
-  },
-  endedText: { fontFamily: customerFonts.bold, fontSize: 10.5, color: customer.muted },
-  eventTitle: { fontFamily: customerFonts.bold, fontSize: 14, lineHeight: 18, color: customer.navy },
-  eventMeta: { fontFamily: customerFonts.regular, fontSize: 12, lineHeight: 16, color: customer.muted },
-  eventFee: { fontFamily: customerFonts.bold, fontSize: 12, color: brand.plum },
-  eventCta: { marginTop: 'auto', flexDirection: 'row', alignItems: 'center', gap: 4, paddingTop: 4 },
-  eventCtaText: { fontFamily: customerFonts.bold, fontSize: 12.5, color: brand.plum },
 
   headerAvatar: { width: 40, height: 40, borderRadius: 20 },
   headerAvatarInitials: { backgroundColor: brand.plum, alignItems: 'center', justifyContent: 'center' },

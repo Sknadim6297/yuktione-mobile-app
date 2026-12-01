@@ -35,6 +35,14 @@ yarn-error.*
 .env
 .env*.local
 !.env.example
+!.env.production
+
+# Android release signing (never commit)
+android/keystore.properties
+android/app/*.keystore
+!android/app/debug.keystore
+builds/*.apk
+builds/*.aab
 
 # typescript
 *.tsbuildinfo

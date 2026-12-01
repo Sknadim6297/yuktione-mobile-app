@@ -1,14 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Image,
   Pressable,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 
@@ -18,6 +18,13 @@ import {
   programmeById,
   type Programme,
 } from '@/features/customer/content';
+import {
+  ProgrammeEventCard,
+  ProgrammeEventSkeleton,
+  ProgrammeStateCard,
+  programmeCardWidth,
+  programmeGridColumns,
+} from '@/features/customer/programmes/ProgrammeEventCard';
 import { customerActions, useCustomerState } from '@/features/customer/store';
 import {
   ChipRow,
@@ -35,17 +42,34 @@ import { fetchProgrammeEvents } from '@/services/api/catalog';
 import { BrandGradient } from '@/components/brand';
 import { brand, customer, customerFonts } from '@/theme';
 
+function startOfToday(): Date {
+  const date = new Date();
+  date.setHours(0, 0, 0, 0);
+  return date;
+}
+
 function ProgrammeRow({ programme, saved }: { programme: Programme; saved: boolean }) {
   return (
-    <Pressable style={styles.row} onPress={() => router.push({ pathname: '/programmes/[id]', params: { id: programme.id } })}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={programme.title}
+      onPress={() => router.push({ pathname: '/programmes/[id]', params: { id: programme.id } })}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+    >
       <Image source={programme.image} style={styles.thumb} />
-      <View style={{ flex: 1, gap: 4 }}>
-        <Text style={styles.title}>{programme.title}</Text>
-        <Text style={styles.body} numberOfLines={2}>{programme.summary}</Text>
-        <Text style={styles.meta}>{programme.days} Days · {programme.level}</Text>
+      <View style={styles.rowBody}>
+        <Text style={styles.title} numberOfLines={2}>
+          {programme.title}
+        </Text>
+        <Text style={styles.body} numberOfLines={2}>
+          {programme.summary}
+        </Text>
+        <Text style={styles.meta}>
+          {programme.days} days · {programme.level}
+        </Text>
       </View>
       <View style={styles.side}>
-        <Ionicons name={saved ? 'heart' : 'heart-outline'} size={18} color={customer.teal} />
+        <Ionicons name={saved ? 'heart' : 'heart-outline'} size={18} color={brand.plum} />
         <Text style={styles.price}>{formatInr(programme.price)}</Text>
       </View>
     </Pressable>
@@ -54,10 +78,16 @@ function ProgrammeRow({ programme, saved }: { programme: Programme; saved: boole
 
 export function ProgrammesScreen() {
   const state = useCustomerState();
+  const { width } = useWindowDimensions();
+  const contentWidth = Math.max(width - 32, 280);
+  const columns = programmeGridColumns(contentWidth);
+  const cardWidth = programmeCardWidth(contentWidth, columns);
+  const today = useMemo(() => startOfToday(), []);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'mindfulness' | 'career' | 'relationships' | 'lifestyle'>('all');
   const [sort, setSort] = useState<'popular' | 'price' | 'days'>('popular');
   const liveEnabled = !FRONTEND_ONLY && isApiConfigured();
+
   const eventsQuery = useQuery({
     queryKey: ['v1', 'programme-events'],
     queryFn: async () => {
@@ -67,11 +97,13 @@ export function ProgrammesScreen() {
     },
     enabled: liveEnabled,
   });
+
   const events = (eventsQuery.data?.events ?? []).filter((event) => {
     if (!query.trim()) return true;
     const haystack = `${event.heading} ${event.mini_heading} ${event.short_description}`.toLowerCase();
     return haystack.includes(query.trim().toLowerCase());
   });
+
   const items = PROGRAMMES.filter((programme) => {
     const text = `${programme.title} ${programme.summary}`.toLowerCase().includes(query.trim().toLowerCase());
     const category = filter === 'all' || programme.category === filter;
@@ -95,28 +127,60 @@ export function ProgrammesScreen() {
         </>
       }
     >
-      <Heading>Programmes</Heading>
-      <Subtitle>Website events from YuktiOne. Day-based programme enrolment is not stored in MySQL yet.</Subtitle>
-      <SearchField value={query} onChangeText={setQuery} placeholder="Search programmes (e.g., stress, career, mindfulness)" />
-      {eventsQuery.isLoading ? <ActivityIndicator color={customer.teal} /> : null}
-      <SectionTitle title="Website Events" />
-      {events.map((event) => (
-        <View key={event.id} style={styles.row}>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text style={styles.title}>{event.heading}</Text>
-            <Text style={styles.body} numberOfLines={2}>{event.short_description}</Text>
-            <Text style={styles.meta}>
-              {event.mini_heading}
-              {event.date ? ` · ${event.date}` : ''}
-              {event.starting_fees != null ? ` · ${formatInr(event.starting_fees)}` : ''}
-            </Text>
-            <Text style={styles.meta}>{event.mobile_note}</Text>
-          </View>
+      <View style={styles.intro}>
+        <Heading>Programmes & events</Heading>
+        <Subtitle>Workshops and structured programmes published on YuktiOne</Subtitle>
+      </View>
+
+      <SearchField value={query} onChangeText={setQuery} placeholder="Search programmes" />
+
+      <SectionTitle title="From YuktiOne" />
+      {!liveEnabled ? (
+        <ProgrammeStateCard
+          icon="cloud-offline-outline"
+          title="Connect to load programmes"
+          body="Link the app to the YuktiOne server to browse live workshops and events."
+        />
+      ) : eventsQuery.isLoading ? (
+        <View style={[styles.grid, columns > 1 && styles.gridWrap]}>
+          {Array.from({ length: Math.min(columns * 2, 4) }, (_, index) => (
+            <ProgrammeEventSkeleton key={index} width={cardWidth} />
+          ))}
         </View>
-      ))}
-      {!eventsQuery.isLoading && events.length === 0 ? (
-        <Text style={styles.meta}>No approved website events are published.</Text>
-      ) : null}
+      ) : eventsQuery.isError ? (
+        <ProgrammeStateCard
+          icon="alert-circle-outline"
+          title="Couldn't load programmes"
+          body="Check your connection and try again."
+          action="Try again"
+          onAction={() => void eventsQuery.refetch()}
+        />
+      ) : events.length === 0 ? (
+        <ProgrammeStateCard
+          icon="calendar-outline"
+          title="No programmes published yet"
+          body="Approved website events will appear here when they are ready."
+        />
+      ) : (
+        <View style={[styles.grid, columns > 1 && styles.gridWrap]}>
+          {events.map((event) => (
+            <ProgrammeEventCard key={event.id} event={event} width={cardWidth} today={today} />
+          ))}
+        </View>
+      )}
+
+      <View style={styles.comingSoon}>
+        <View style={styles.comingSoonIcon}>
+          <Ionicons name="time-outline" size={18} color={brand.plum} />
+        </View>
+        <View style={styles.comingSoonCopy}>
+          <Text style={styles.comingSoonTitle}>Enrolment coming soon</Text>
+          <Text style={styles.comingSoonBody}>
+            Day-based programme enrolment is not available in the database yet. Browse live events above.
+          </Text>
+        </View>
+      </View>
+
       <ChipRow
         options={[
           { id: 'all', label: 'All', icon: 'grid-outline' },
@@ -128,37 +192,53 @@ export function ProgrammesScreen() {
         value={filter}
         onChange={setFilter}
       />
-      <Text style={styles.meta}>
-        Local design catalogue below is not website enrolment data and is hidden from Home featured sections.
-      </Text>
+
+      <Text style={styles.localNote}>On-device preview catalogue. Not website enrolment data.</Text>
+
       {featured ? (
         <>
-          <SectionTitle title="Featured Programmes" action="See All →" onAction={() => setFilter('all')} />
-          <Pressable onPress={() => router.push({ pathname: '/programmes/[id]', params: { id: featured.id } })}>
+          <SectionTitle title="Featured preview" action="See all" onAction={() => setFilter('all')} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={featured.title}
+            onPress={() => router.push({ pathname: '/programmes/[id]', params: { id: featured.id } })}
+            style={({ pressed }) => [styles.heroWrap, pressed && styles.pressed]}
+          >
             <Image source={featured.image} style={styles.hero} />
-            <BrandGradient colors={['rgba(90, 9, 50, 0.1)', 'rgba(90, 9, 50, 0.9)']} angle={180} style={styles.heroScrim} />
+            <BrandGradient
+              colors={['rgba(90, 9, 50, 0.08)', 'rgba(90, 9, 50, 0.88)']}
+              angle={180}
+              style={styles.heroScrim}
+            />
             <View style={styles.heroCopy}>
-              {featured.popular ? <Text style={styles.badge}>Most Popular</Text> : null}
+              {featured.popular ? <Text style={styles.badge}>Popular preview</Text> : null}
               <Text style={styles.heroTitle}>{featured.title}</Text>
-              <Text style={styles.heroBody}>{featured.summary}</Text>
-              <Text style={styles.heroMeta}>{featured.days} Days · {featured.level}</Text>
+              <Text style={styles.heroBody} numberOfLines={2}>
+                {featured.summary}
+              </Text>
+              <Text style={styles.heroMeta}>
+                {featured.days} days · {featured.level}
+              </Text>
             </View>
           </Pressable>
         </>
       ) : null}
+
       <SectionTitle
-        title={`All Programmes (${items.length})`}
+        title={`Preview programmes (${items.length})`}
         action={`Sort: ${sort}`}
         onAction={() => setSort(sort === 'popular' ? 'price' : sort === 'price' ? 'days' : 'popular')}
       />
-      {items.map((programme) => (
-        <ProgrammeRow
-          key={programme.id}
-          programme={programme}
-          saved={state.savedProgrammeIds.includes(programme.id)}
-        />
-      ))}
-      {items.length === 0 ? <Text style={styles.meta}>No programmes match that search.</Text> : null}
+      <View style={styles.list}>
+        {items.map((programme) => (
+          <ProgrammeRow
+            key={programme.id}
+            programme={programme}
+            saved={state.savedProgrammeIds.includes(programme.id)}
+          />
+        ))}
+      </View>
+      {items.length === 0 ? <Text style={styles.meta}>No preview programmes match that search.</Text> : null}
     </CustomerPage>
   );
 }
@@ -168,7 +248,12 @@ export function ProgrammeDetailScreen({ id }: { id: string }) {
   const state = useCustomerState();
   const [tab, setTab] = useState<'overview' | 'plan' | 'includes' | 'reviews'>('overview');
   if (!programme) {
-    return <CustomerPage onBack={() => router.back()}><Heading>Programme</Heading><Subtitle>Not found.</Subtitle></CustomerPage>;
+    return (
+      <CustomerPage onBack={() => router.back()}>
+        <Heading>Programme</Heading>
+        <Subtitle>Not found</Subtitle>
+      </CustomerPage>
+    );
   }
   const saved = state.savedProgrammeIds.includes(programme.id);
   const enrolled = state.enrollments.some((item) => item.programmeId === programme.id);
@@ -178,15 +263,25 @@ export function ProgrammeDetailScreen({ id }: { id: string }) {
       onBack={() => router.back()}
       right={
         <>
-          <IconButton icon={saved ? 'heart' : 'heart-outline'} label="Save programme" onPress={() => customerActions.toggleSavedProgramme(programme.id)} />
-          <IconButton icon="notifications-outline" label="Reminders" onPress={() => Alert.alert('Reminders', 'Programme reminders need the notification API.')} />
+          <IconButton
+            icon={saved ? 'heart' : 'heart-outline'}
+            label="Save programme"
+            onPress={() => customerActions.toggleSavedProgramme(programme.id)}
+          />
+          <IconButton
+            icon="notifications-outline"
+            label="Reminders"
+            onPress={() => Alert.alert('Reminders', 'Programme reminders need the notification API.')}
+          />
         </>
       }
       footer={
         <View style={styles.buyRow}>
           <View>
             <Text style={styles.price}>{formatInr(programme.price)}</Text>
-            <Text style={styles.compare}>{formatInr(programme.compareAt)} · Save {savePercent}%</Text>
+            <Text style={styles.compare}>
+              {formatInr(programme.compareAt)} · Save {savePercent}%
+            </Text>
           </View>
           <View style={{ flex: 1 }}>
             <TealButton
@@ -201,11 +296,13 @@ export function ProgrammeDetailScreen({ id }: { id: string }) {
         </View>
       }
     >
-      <Image source={programme.image} style={styles.hero} />
-      {programme.popular ? <Text style={styles.badge}>Most Popular</Text> : null}
+      <Image source={programme.image} style={styles.detailHero} />
+      {programme.popular ? <Text style={styles.badge}>Popular preview</Text> : null}
       <Heading>{programme.title}</Heading>
       <Subtitle>{programme.summary}</Subtitle>
-      <Text style={styles.meta}>{programme.days} Days · {programme.level} · {programme.enrolledLabel}</Text>
+      <Text style={styles.meta}>
+        {programme.days} days · {programme.level} · {programme.enrolledLabel}
+      </Text>
       <ChipRow
         options={[
           { id: 'overview', label: 'Overview' },
@@ -218,32 +315,38 @@ export function ProgrammeDetailScreen({ id }: { id: string }) {
       />
       {tab === 'overview' ? (
         <>
-          <Text style={styles.section}>About This Programme</Text>
-          <Text style={styles.body}>{programme.summary} A short, guided journey you can do in a few minutes a day.</Text>
+          <Text style={styles.section}>About this programme</Text>
+          <Text style={styles.body}>
+            {programme.summary} A short, guided journey you can do in a few minutes a day.
+          </Text>
           <View style={styles.outcomes}>
             {programme.outcomes.map((item) => (
               <View key={item.label} style={styles.outcome}>
-                <Ionicons name={item.icon} size={18} color={customer.teal} />
+                <Ionicons name={item.icon} size={18} color={brand.plum} />
                 <Text style={styles.outcomeText}>{item.label}</Text>
               </View>
             ))}
           </View>
-          <Text style={styles.section}>Programme Details</Text>
-          <View style={styles.outcomes}>
-            <Text style={styles.meta}>Duration {programme.days} Days</Text>
+          <Text style={styles.section}>Programme details</Text>
+          <View style={styles.detailMeta}>
+            <Text style={styles.meta}>Duration {programme.days} days</Text>
             <Text style={styles.meta}>Level {programme.level}</Text>
-            <Text style={styles.meta}>Daily Time 10–15 mins</Text>
+            <Text style={styles.meta}>Daily time 10–15 mins</Text>
             <Text style={styles.meta}>Format Self-paced</Text>
           </View>
         </>
       ) : null}
       {tab === 'plan' || tab === 'overview' ? (
         <>
-          <SectionTitle title={`Daily Plan (${programme.plan.length} shown)`} action="View Full Plan →" onAction={() => setTab('plan')} />
+          <SectionTitle
+            title={`Daily plan (${programme.plan.length} shown)`}
+            action="View full plan"
+            onAction={() => setTab('plan')}
+          />
           <View style={styles.plan}>
             {programme.plan.slice(0, tab === 'plan' ? programme.plan.length : 7).map((day) => (
               <View key={day.day} style={styles.day}>
-                <Ionicons name={day.icon} size={16} color={customer.teal} />
+                <Ionicons name={day.icon} size={16} color={brand.plum} />
                 <Text style={styles.dayLabel}>Day {day.day}</Text>
                 <Text style={styles.dayTitle}>{day.title}</Text>
               </View>
@@ -253,15 +356,22 @@ export function ProgrammeDetailScreen({ id }: { id: string }) {
       ) : null}
       {tab === 'includes' || tab === 'overview' ? (
         <>
-          <Text style={styles.section}>What You&apos;ll Get</Text>
+          <Text style={styles.section}>What you&apos;ll get</Text>
           {programme.includes.map((item) => (
-            <Text key={item} style={styles.body}>✓ {item}</Text>
+            <View key={item} style={styles.includeRow}>
+              <Ionicons name="checkmark-circle" size={16} color={brand.plum} />
+              <Text style={styles.body}>{item}</Text>
+            </View>
           ))}
-          <Text style={styles.meta}>Enrollment on this device does not collect the listed price. Payment is still not connected.</Text>
+          <Text style={styles.meta}>
+            Enrollment on this device does not collect the listed price. Payment is still not connected.
+          </Text>
         </>
       ) : null}
       {tab === 'reviews' ? (
-        <Text style={styles.body}>Written programme reviews are not in the catalog yet. Expert reviews live on expert profiles.</Text>
+        <Text style={styles.body}>
+          Written programme reviews are not in the catalog yet. Expert reviews live on expert profiles.
+        </Text>
       ) : null}
     </CustomerPage>
   );
@@ -273,7 +383,12 @@ export function ProgrammeLearnScreen({ id }: { id: string }) {
   const enrollment = state.enrollments.find((item) => item.programmeId === id);
   const [tab, setTab] = useState<'content' | 'progress' | 'resources' | 'community'>('content');
   if (!programme) {
-    return <CustomerPage onBack={() => router.back()}><Heading>Programme</Heading><Subtitle>Not found.</Subtitle></CustomerPage>;
+    return (
+      <CustomerPage onBack={() => router.back()}>
+        <Heading>Programme</Heading>
+        <Subtitle>Not found</Subtitle>
+      </CustomerPage>
+    );
   }
   const completed = enrollment?.completedDays ?? [];
   const percent = Math.round((completed.length / Math.max(programme.plan.length, 1)) * 100);
@@ -283,18 +398,30 @@ export function ProgrammeLearnScreen({ id }: { id: string }) {
       onBack={() => router.back()}
       right={
         <>
-          <IconButton icon="bookmark-outline" label="Save" onPress={() => customerActions.toggleSavedProgramme(programme.id)} />
-          <IconButton icon="share-social-outline" label="Share" onPress={() => Alert.alert(programme.title, 'Share the programme once a public link exists.')} />
+          <IconButton
+            icon="bookmark-outline"
+            label="Save"
+            onPress={() => customerActions.toggleSavedProgramme(programme.id)}
+          />
+          <IconButton
+            icon="share-social-outline"
+            label="Share"
+            onPress={() => Alert.alert(programme.title, 'Share the programme once a public link exists.')}
+          />
         </>
       }
     >
-      <Image source={programme.image} style={styles.hero} />
+      <Image source={programme.image} style={styles.detailHero} />
       <Text style={styles.badge}>{enrollment ? 'Enrolled on this device' : 'Preview'}</Text>
       <Heading>{programme.title}</Heading>
       <Subtitle>{programme.summary}</Subtitle>
-      <Text style={styles.meta}>{programme.days} Days · {programme.level} · 10–15 mins/day</Text>
+      <Text style={styles.meta}>
+        {programme.days} days · {programme.level} · 10–15 mins/day
+      </Text>
       {enrollment?.payment === 'not_collected' ? (
-        <Text style={styles.meta}>Payment was not collected. Progress below is stored only on this device.</Text>
+        <Text style={styles.meta}>
+          Payment was not collected. Progress below is stored only on this device.
+        </Text>
       ) : null}
       <ChipRow
         options={[
@@ -308,18 +435,20 @@ export function ProgrammeLearnScreen({ id }: { id: string }) {
       />
       {tab === 'content' ? (
         <>
-          <SectionTitle title="Programme Content" action={`${percent}% Complete`} />
+          <SectionTitle title="Programme content" action={`${percent}% complete`} />
           {programme.plan.map((day) => {
             const done = completed.includes(day.day);
             const locked = nextDay !== undefined && day.day > nextDay;
             return (
               <View key={day.day} style={[styles.lesson, done && styles.lessonDone]}>
                 <Image source={programme.image} style={styles.lessonArt} />
-                <View style={{ flex: 1 }}>
+                <View style={{ flex: 1, gap: 2 }}>
                   <Text style={styles.meta}>Day {day.day}</Text>
                   <Text style={styles.title}>{day.title}</Text>
                   <Text style={styles.body}>{day.summary}</Text>
-                  <Text style={styles.meta}>{day.minutes} mins · {day.format}</Text>
+                  <Text style={styles.meta}>
+                    {day.minutes} mins · {day.format}
+                  </Text>
                 </View>
                 {locked ? (
                   <Ionicons name="lock-closed-outline" size={18} color={customer.muted} />
@@ -329,7 +458,10 @@ export function ProgrammeLearnScreen({ id }: { id: string }) {
                     onPress={() => {
                       if (!enrollment) customerActions.enroll(programme.id);
                       customerActions.completeDay(programme.id, day.day);
-                      Alert.alert(day.title, 'Marked complete on this device. Audio streaming is not connected yet.');
+                      Alert.alert(
+                        day.title,
+                        'Marked complete on this device. Audio streaming is not connected yet.',
+                      );
                     }}
                   >
                     <Text style={styles.startText}>{done ? 'Done' : 'Start'}</Text>
@@ -339,66 +471,152 @@ export function ProgrammeLearnScreen({ id }: { id: string }) {
             );
           })}
           <View style={styles.certificate}>
-            <Text style={styles.title}>Complete the Programme</Text>
-            <Text style={styles.body}>Finish every day to get a completion note on this device. A certificate file is not issued until the programme API exists.</Text>
+            <Text style={styles.title}>Complete the programme</Text>
+            <Text style={styles.body}>
+              Finish every day to get a completion note on this device. A certificate file is not issued
+              until the programme API exists.
+            </Text>
           </View>
         </>
       ) : null}
-      {tab === 'progress' ? <Text style={styles.body}>{completed.length} of {programme.plan.length} days complete ({percent}%).</Text> : null}
-      {tab === 'resources' ? <Text style={styles.body}>The downloadable tracker PDF is listed in the programme, but the file host is not connected.</Text> : null}
-      {tab === 'community' ? <Text style={styles.body}>Community discussion is not available in this build.</Text> : null}
+      {tab === 'progress' ? (
+        <Text style={styles.body}>
+          {completed.length} of {programme.plan.length} days complete ({percent}%).
+        </Text>
+      ) : null}
+      {tab === 'resources' ? (
+        <Text style={styles.body}>
+          The downloadable tracker PDF is listed in the programme, but the file host is not connected.
+        </Text>
+      ) : null}
+      {tab === 'community' ? (
+        <Text style={styles.body}>Community discussion is not available in this build.</Text>
+      ) : null}
     </CustomerPage>
   );
 }
 
 const styles = StyleSheet.create({
+  intro: { gap: 4, marginBottom: 4 },
+  grid: { gap: 12 },
+  gridWrap: { flexDirection: 'row', flexWrap: 'wrap' },
+  list: { gap: 10 },
   row: {
     flexDirection: 'row',
+    gap: 12,
+    backgroundColor: customer.white,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: customer.line,
+    padding: 12,
+    alignItems: 'center',
+  },
+  rowBody: { flex: 1, gap: 4, minWidth: 0 },
+  thumb: { width: 72, height: 72, borderRadius: 12, backgroundColor: brand.plumSoft },
+  title: { fontFamily: customerFonts.semibold, fontSize: 15, color: customer.ink, letterSpacing: -0.1 },
+  body: { fontFamily: customerFonts.regular, fontSize: 13, color: customer.body, lineHeight: 18 },
+  meta: { fontFamily: customerFonts.regular, fontSize: 12, color: customer.muted },
+  side: { alignItems: 'flex-end', gap: 8 },
+  price: { fontFamily: customerFonts.semibold, color: brand.plum, fontSize: 15, fontVariant: ['tabular-nums'] },
+  heroWrap: { borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: customer.line },
+  hero: { width: '100%', height: 188, backgroundColor: brand.plumSoft },
+  detailHero: { width: '100%', height: 188, borderRadius: 16, backgroundColor: brand.plumSoft },
+  heroScrim: { position: 'absolute', top: 0, left: 0, right: 0, height: 188 },
+  heroCopy: { position: 'absolute', left: 16, right: 16, bottom: 16, gap: 4 },
+  heroTitle: { fontFamily: customerFonts.semibold, fontSize: 20, color: customer.white, letterSpacing: -0.3 },
+  heroBody: { fontFamily: customerFonts.regular, fontSize: 13, color: customer.white, lineHeight: 18 },
+  heroMeta: { fontFamily: customerFonts.medium, fontSize: 12, color: brand.lilac },
+  badge: {
+    alignSelf: 'flex-start',
+    backgroundColor: brand.plumSoft,
+    color: brand.plum,
+    fontFamily: customerFonts.medium,
+    fontSize: 11,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    overflow: 'hidden',
+    marginTop: 4,
+  },
+  section: { fontFamily: customerFonts.semibold, fontSize: 17, color: customer.ink, letterSpacing: -0.2 },
+  outcomes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  outcome: {
+    width: '48%',
+    flexGrow: 1,
+    backgroundColor: brand.plumSoft,
+    borderRadius: 14,
+    padding: 12,
+    gap: 6,
+  },
+  outcomeText: { fontFamily: customerFonts.medium, color: customer.ink, fontSize: 13 },
+  detailMeta: { gap: 6 },
+  plan: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  day: {
+    width: '30%',
+    flexGrow: 1,
+    backgroundColor: customer.white,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: customer.line,
+    padding: 10,
+    gap: 4,
+  },
+  dayLabel: { fontFamily: customerFonts.medium, fontSize: 11, color: brand.plum },
+  dayTitle: { fontFamily: customerFonts.semibold, fontSize: 12, color: customer.ink },
+  includeRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  compare: { fontFamily: customerFonts.regular, color: customer.muted, fontSize: 12 },
+  buyRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  lesson: {
+    flexDirection: 'row',
     gap: 10,
+    alignItems: 'center',
     backgroundColor: customer.white,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: customer.line,
     padding: 10,
+  },
+  lessonDone: { borderColor: brand.plumSoftDeep, backgroundColor: brand.pearl },
+  lessonArt: { width: 64, height: 64, borderRadius: 12, backgroundColor: brand.plumSoft },
+  start: {
+    backgroundColor: brand.plum,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  startText: { color: customer.white, fontFamily: customerFonts.semibold, fontSize: 12 },
+  certificate: {
+    backgroundColor: brand.plumSoft,
+    borderRadius: 16,
+    padding: 14,
+    gap: 6,
+  },
+  comingSoon: {
+    flexDirection: 'row',
+    gap: 12,
+    alignItems: 'flex-start',
+    padding: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: customer.line,
+    backgroundColor: brand.pearl,
+  },
+  comingSoonIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
     alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: brand.plumSoft,
   },
-  thumb: { width: 72, height: 72, borderRadius: 12 },
-  title: { fontFamily: customerFonts.bold, fontSize: 15, color: customer.navy },
-  body: { fontFamily: customerFonts.regular, fontSize: 13, color: customer.body, lineHeight: 18 },
-  meta: { fontFamily: customerFonts.regular, fontSize: 12, color: customer.muted },
-  side: { alignItems: 'flex-end', gap: 8 },
-  price: { fontFamily: customerFonts.bold, color: customer.teal, fontSize: 16 },
-  hero: { width: '100%', height: 180, borderRadius: 18 },
-  heroScrim: { position: 'absolute', top: 0, left: 0, right: 0, height: 180, borderRadius: 18, overflow: 'hidden' },
-  heroCopy: { position: 'absolute', left: 16, right: 16, bottom: 28, gap: 4 },
-  heroTitle: { fontFamily: customerFonts.bold, fontSize: 22, color: customer.white },
-  heroBody: { fontFamily: customerFonts.regular, fontSize: 13, color: customer.white },
-  heroMeta: { fontFamily: customerFonts.medium, fontSize: 12, color: customer.white },
-  badge: {
-    alignSelf: 'flex-start',
-    backgroundColor: brand.underline,
-    color: customer.navy,
-    fontFamily: customerFonts.bold,
-    fontSize: 11,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 999,
-    overflow: 'hidden',
+  comingSoonCopy: { flex: 1, gap: 4 },
+  comingSoonTitle: { fontFamily: customerFonts.semibold, fontSize: 14, color: customer.ink },
+  comingSoonBody: { fontFamily: customerFonts.regular, fontSize: 12.5, lineHeight: 18, color: customer.muted },
+  localNote: {
+    fontFamily: customerFonts.regular,
+    fontSize: 12,
+    color: customer.muted,
+    marginBottom: 4,
   },
-  section: { fontFamily: customerFonts.bold, fontSize: 18, color: customer.navy },
-  outcomes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  outcome: { width: '48%', backgroundColor: customer.mint, borderRadius: 16, padding: 12, gap: 6 },
-  outcomeText: { fontFamily: customerFonts.medium, color: customer.navy, fontSize: 13 },
-  plan: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  day: { width: '30%', flexGrow: 1, backgroundColor: customer.white, borderRadius: 14, borderWidth: 1, borderColor: customer.line, padding: 8, gap: 4 },
-  dayLabel: { fontFamily: customerFonts.medium, fontSize: 11, color: customer.teal },
-  dayTitle: { fontFamily: customerFonts.bold, fontSize: 12, color: customer.navy },
-  compare: { fontFamily: customerFonts.regular, color: customer.muted, fontSize: 12 },
-  buyRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  lesson: { flexDirection: 'row', gap: 10, alignItems: 'center', backgroundColor: customer.white, borderRadius: 16, borderWidth: 1, borderColor: customer.line, padding: 10 },
-  lessonDone: { borderColor: customer.teal, backgroundColor: customer.mint },
-  lessonArt: { width: 64, height: 64, borderRadius: 12 },
-  start: { backgroundColor: customer.teal, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
-  startText: { color: customer.white, fontFamily: customerFonts.bold, fontSize: 12 },
-  certificate: { backgroundColor: customer.mint, borderRadius: 16, padding: 14, gap: 6 },
+  pressed: { opacity: 0.9 },
 });
