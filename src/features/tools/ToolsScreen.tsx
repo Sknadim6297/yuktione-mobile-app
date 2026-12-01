@@ -9,7 +9,6 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  useWindowDimensions,
   View,
   type TextStyle,
 } from 'react-native';
@@ -21,6 +20,7 @@ import { Skeleton } from '@/features/customer/home/media';
 import { SpaceBackdrop, SpaceHeader, SpaceTitle } from '@/features/customer/myspace/SpaceDesign';
 import { BottomNav } from '@/features/customer/ui';
 import { ToolTile, toolTileHeight } from '@/features/tools/ToolTile';
+import { TOOL_GRID_GAP, useToolGridLayout } from '@/features/tools/toolGridLayout';
 import {
   allToolsCount,
   categoryCounts,
@@ -38,22 +38,11 @@ import {
 import type { ApiExploreCategory, ApiTool } from '@/services/api/catalog';
 import { brand, customer, customerFonts, shadows } from '@/theme';
 
-const PAD = 16;
-const GAP = 12;
-const MAX_FRAME = 960;
-
 /** Website tools.blade.php hero lead. */
 const SUBTITLE = 'Tools for your growth';
 
 /** The pill border already marks focus; the browser's ring inside it is redundant ('none' is web-only). */
 const WEB_NO_OUTLINE = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null;
-
-function columnsFor(content: number): number {
-  if (content >= 860) return 4;
-  if (content >= 600) return 3;
-  if (content >= 280) return 2;
-  return 1;
-}
 
 /**
  * Tools tab — website /tools (tools.blade.php + partials/tools-catalog.blade.php):
@@ -61,12 +50,7 @@ function columnsFor(content: number): number {
  */
 export function ToolsScreen() {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const frame = Math.min(width, MAX_FRAME);
-  const side = (width - frame) / 2 + PAD;
-  const content = frame - PAD * 2;
-  const columns = columnsFor(content);
-  const cardWidth = Math.floor((content - GAP * (columns - 1)) / columns);
+  const { sideInset: side, columns, cardWidth, gap } = useToolGridLayout();
 
   const remembered = getRememberedToolFilters();
   const [text, setRawText] = useState(remembered.query);
@@ -211,7 +195,7 @@ export function ToolsScreen() {
         keyExtractor={(tool) => tool.slug}
         renderItem={renderItem}
         numColumns={columns}
-        columnWrapperStyle={columns > 1 ? styles.columnRow : undefined}
+        columnWrapperStyle={columns > 1 ? [styles.columnRow, { gap }] : undefined}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
         ListFooterComponent={
@@ -228,7 +212,7 @@ export function ToolsScreen() {
             </View>
           ) : undefined
         }
-        contentContainerStyle={[styles.list, { paddingHorizontal: side }]}
+        contentContainerStyle={[styles.list, { paddingHorizontal: side, gap }]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
@@ -326,7 +310,7 @@ function SkeletonGrid({ columns, cardWidth }: { columns: number; cardWidth: numb
   return (
     <View style={styles.skeletonGrid} accessibilityLabel="Loading tools">
       {Array.from({ length: Math.max(columns * 2, 4) }, (_, index) => (
-        <Skeleton key={index} style={{ width: cardWidth, height: toolTileHeight(cardWidth), borderRadius: 20 }} />
+        <Skeleton key={index} style={{ width: cardWidth, height: toolTileHeight(cardWidth), borderRadius: 16 }} />
       ))}
     </View>
   );
@@ -364,10 +348,10 @@ function StatePanel({
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: customer.canvas },
-  list: { paddingBottom: 28, gap: GAP },
+  list: { paddingBottom: 28 },
   headerStack: { gap: 16, marginBottom: 2 },
   backdrop: { position: 'absolute', top: 0 },
-  columnRow: { gap: GAP },
+  columnRow: {},
   pressed: { opacity: 0.8 },
 
   search: {
@@ -437,7 +421,7 @@ const styles = StyleSheet.create({
   },
   clearText: { fontFamily: customerFonts.semibold, fontSize: 13, color: brand.plum },
 
-  skeletonGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
+  skeletonGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: TOOL_GRID_GAP },
   pager: { alignItems: 'center', gap: 10, paddingTop: 8 },
   pagerText: { fontFamily: customerFonts.medium, fontSize: 13, color: brand.grey },
 

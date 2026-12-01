@@ -8,7 +8,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -30,6 +29,7 @@ import { BottomNav, IconButton } from '@/features/customer/ui';
 import { ExpertCard, StatePanel } from '@/features/experts/ExpertsDirectoryScreen';
 import { EXPERTS_LIVE, useExpertsDirectory } from '@/features/experts/expertsDirectory';
 import { ToolTile, toolTileHeight } from '@/features/tools/ToolTile';
+import { useToolGridLayout } from '@/features/tools/toolGridLayout';
 import { matchesCategory, useToolsCatalogue, websiteListed } from '@/features/tools/toolsCatalogue';
 import { fetchExperts } from '@/services/api/catalog';
 import { brand, customer, customerFonts, shadows } from '@/theme';
@@ -53,11 +53,10 @@ function goBack() {
  */
 export function CategoryDetailScreen() {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const frame = Math.min(width, MAX_FRAME);
-  const content = frame - PAD * 2;
-  const toolColumns = content >= 600 ? 3 : content >= 280 ? 2 : 1;
-  const toolWidth = Math.floor((content - GAP * (toolColumns - 1)) / toolColumns);
+  const toolGrid = useToolGridLayout({ maxFrame: MAX_FRAME });
+  const frame = toolGrid.frame;
+  const content = toolGrid.contentWidth;
+  const toolWidth = toolGrid.cardWidth;
   const expertColumns = content >= 720 ? 2 : 1;
   const expertWidth = Math.floor((content - GAP * (expertColumns - 1)) / expertColumns);
 
@@ -135,7 +134,7 @@ export function CategoryDetailScreen() {
       panel = (
         <View style={styles.grid}>
           {Array.from({ length: 4 }, (_, index) => (
-            <Skeleton key={index} style={{ width: toolWidth, height: toolTileHeight(toolWidth), borderRadius: 20 }} />
+            <Skeleton key={index} style={{ width: toolWidth, height: toolTileHeight(toolWidth), borderRadius: 16 }} />
           ))}
         </View>
       );

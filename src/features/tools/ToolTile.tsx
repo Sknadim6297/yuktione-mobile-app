@@ -10,18 +10,20 @@ import type { ApiTool } from '@/services/api/catalog';
 import { resolveImageUrl } from '@/services/media/imageUrl';
 import { brand, customerFonts, shadows } from '@/theme';
 
-/** Height a tile needs for a given width; skeletons use it so loading doesn't jump. */
+/** Compact illustration footprint — scales with card width, stays modest in 3-up grids. */
 export function toolTileArt(width: number): number {
-  return Math.round(Math.min(Math.max(width * 0.5, 70), 112));
+  return Math.round(Math.min(Math.max(width * 0.36, 44), 72));
 }
 
+/** Skeleton / row height estimate (card may grow slightly with font scaling). */
 export function toolTileHeight(width: number): number {
-  return 120 + toolTileArt(width);
+  const art = toolTileArt(width);
+  return 12 + 6 + 34 + 6 + 28 + 6 + art + 12;
 }
 
 /**
- * Website tools-catalog card: small glyph, bold title, two-line description, round plum
- * arrow bottom-left and the 3D illustration floating bottom-right on a soft glow.
+ * Website tools-catalog card: glyph, title, description, plum arrow + illustration.
+ * Sized for shared responsive 2/3/4-up grids (plum / pearl only).
  */
 export const ToolTile = memo(function ToolTile({ tool, width }: { tool: ApiTool; width: number }) {
   const visual = toolVisual(tool);
@@ -29,6 +31,9 @@ export const ToolTile = memo(function ToolTile({ tool, width }: { tool: ApiTool;
   const inApp = runsInApp(tool);
   const wash = categoryWash(tool);
   const art = toolTileArt(width);
+  const iconSize = width < 120 ? 13 : 15;
+  const arrow = width < 120 ? 26 : 28;
+
   return (
     <PressCard
       onPress={() => openLiveTool(tool)}
@@ -38,23 +43,25 @@ export const ToolTile = memo(function ToolTile({ tool, width }: { tool: ApiTool;
     >
       <BrandGradient colors={[brand.white, wash[1], wash[0]]} angle={150} style={StyleSheet.absoluteFill} />
       <View style={styles.topRow}>
-        <Ionicons name={visual.icon} size={15} color={brand.plum} />
+        <Ionicons name={visual.icon} size={iconSize} color={brand.plum} />
         {inApp ? null : (
           <View style={styles.webTag}>
-            <Ionicons name="globe-outline" size={10} color={brand.plum} />
-            <Text style={styles.webTagText}>Web</Text>
+            <Ionicons name="globe-outline" size={9} color={brand.plum} />
+            <Text style={styles.webTagText} maxFontSizeMultiplier={1.3}>
+              Web
+            </Text>
           </View>
         )}
       </View>
-      <Text style={styles.title} numberOfLines={2}>
+      <Text style={styles.title} numberOfLines={2} maxFontSizeMultiplier={1.35}>
         {tool.name.replace(/-/g, '\u2011')}
       </Text>
-      <Text style={styles.desc} numberOfLines={2}>
+      <Text style={styles.desc} numberOfLines={2} maxFontSizeMultiplier={1.3}>
         {description}
       </Text>
       <View style={[styles.bottomRow, { height: art }]}>
-        <View style={styles.arrow}>
-          <Ionicons name="arrow-forward" size={15} color={brand.white} />
+        <View style={[styles.arrow, { width: arrow, height: arrow, borderRadius: arrow / 2 }]}>
+          <Ionicons name="arrow-forward" size={width < 120 ? 13 : 14} color={brand.white} />
         </View>
         <View style={[styles.art, { width: art, height: art }]}>
           <View style={[styles.glow, { width: art, height: art, borderRadius: art / 2 }]} />
@@ -64,7 +71,7 @@ export const ToolTile = memo(function ToolTile({ tool, width }: { tool: ApiTool;
             background="transparent"
             fallback={
               <View style={styles.fallback}>
-                <Ionicons name={visual.icon} size={Math.round(art * 0.42)} color={brand.plum} />
+                <Ionicons name={visual.icon} size={Math.round(art * 0.4)} color={brand.plum} />
               </View>
             }
             style={{ width: art, height: art }}
@@ -77,39 +84,43 @@ export const ToolTile = memo(function ToolTile({ tool, width }: { tool: ApiTool;
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 20,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: '#F3E3EC',
     backgroundColor: brand.white,
     overflow: 'hidden',
-    padding: 16,
-    gap: 8,
+    padding: 12,
+    gap: 6,
     ...shadows.sm,
     shadowColor: brand.plum,
   },
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 20 },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 18 },
   webTag: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
+    gap: 2,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
     borderRadius: 999,
     backgroundColor: 'rgba(255,255,255,0.9)',
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: brand.divider,
   },
-  webTagText: { fontFamily: customerFonts.semibold, fontSize: 10, color: brand.plum },
+  webTagText: { fontFamily: customerFonts.semibold, fontSize: 9, color: brand.plum },
   title: {
     fontFamily: customerFonts.bold,
-    fontSize: 14,
-    lineHeight: 18,
+    fontSize: 13,
+    lineHeight: 17,
     letterSpacing: -0.2,
     color: brand.ink,
-    minHeight: 36,
-    marginTop: 4,
+    marginTop: 2,
   },
-  desc: { fontFamily: customerFonts.regular, fontSize: 11.5, lineHeight: 15.5, color: brand.grey, minHeight: 31 },
+  desc: {
+    fontFamily: customerFonts.regular,
+    fontSize: 11,
+    lineHeight: 14.5,
+    color: brand.grey,
+  },
   bottomRow: {
     marginTop: 'auto',
     flexDirection: 'row',
@@ -117,16 +128,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   arrow: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
     backgroundColor: brand.plum,
     alignItems: 'center',
     justifyContent: 'center',
     ...shadows.brand,
   },
-  // Pulls the art toward the corner so it reads as floating off the card, like the website.
-  art: { alignItems: 'center', justifyContent: 'center', marginRight: -4, marginBottom: -4 },
+  art: { alignItems: 'center', justifyContent: 'center', marginRight: -2, marginBottom: -2 },
   glow: { position: 'absolute', backgroundColor: 'rgba(240, 212, 226, 0.32)' },
   fallback: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
 });

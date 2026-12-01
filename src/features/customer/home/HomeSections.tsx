@@ -9,6 +9,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
   type ImageSourcePropType,
   type NativeScrollEvent,
@@ -23,6 +24,7 @@ import { formatInr } from '@/features/customer/content';
 import { PressCard, RemoteImage, Skeleton } from '@/features/customer/home/media';
 import { expertInitials, expertTint, openLiveTool, toolVisual } from '@/features/customer/liveCatalog';
 import { ToolTile, toolTileHeight } from '@/features/tools/ToolTile';
+import { resolveToolGrid } from '@/features/tools/toolGridLayout';
 import type { ApiExpert, ApiExpertCategory, ApiProgrammeEvent, ApiTool } from '@/services/api/catalog';
 import { resolveImageUrl } from '@/services/media/imageUrl';
 import { brand, customer, customerFonts, shadows } from '@/theme';
@@ -683,15 +685,14 @@ export function CategorySkeleton({ contentWidth }: { contentWidth: number }) {
 /* Popular Tools                                                       */
 /* ------------------------------------------------------------------ */
 
-export function toolColumns(contentWidth: number): number {
-  return contentWidth >= 600 ? 4 : 2;
+export function toolColumns(contentWidth: number, windowWidth = contentWidth): number {
+  return resolveToolGrid({ windowWidth, contentWidth }).columns;
 }
 
 export function ToolGrid({ tools, contentWidth }: { tools: ApiTool[]; contentWidth: number }) {
+  const { width: windowWidth } = useWindowDimensions();
   const [lead, ...rest] = tools;
-  const columns = toolColumns(contentWidth);
-  const gap = 12;
-  const cardWidth = Math.floor((contentWidth - gap * (columns - 1)) / columns);
+  const { cardWidth, gap } = resolveToolGrid({ windowWidth, contentWidth });
   return (
     <View style={{ gap }}>
       {lead ? <LeadTool tool={lead} /> : null}
@@ -743,12 +744,12 @@ function LeadTool({ tool }: { tool: ApiTool }) {
 }
 
 export function ToolGridSkeleton({ contentWidth }: { contentWidth: number }) {
-  const columns = toolColumns(contentWidth);
-  const cardWidth = Math.floor((contentWidth - 12 * (columns - 1)) / columns);
+  const { width: windowWidth } = useWindowDimensions();
+  const { cardWidth, gap } = resolveToolGrid({ windowWidth, contentWidth });
   return (
-    <View style={[styles.grid, { gap: 12 }]} accessibilityLabel="Loading tools">
+    <View style={[styles.grid, { gap }]} accessibilityLabel="Loading tools">
       {Array.from({ length: 4 }, (_, key) => (
-        <Skeleton key={key} style={{ width: cardWidth, height: toolTileHeight(cardWidth), borderRadius: 20 }} />
+        <Skeleton key={key} style={{ width: cardWidth, height: toolTileHeight(cardWidth), borderRadius: 16 }} />
       ))}
     </View>
   );
@@ -1073,9 +1074,9 @@ const styles = StyleSheet.create({
     borderColor: customer.line,
     backgroundColor: customer.white,
   },
-  leadArt: { width: 72, height: 72, borderRadius: 12 },
-  leadTitle: { fontFamily: customerFonts.bold, fontSize: 16, lineHeight: 21, color: customer.navy },
-  leadBody: { fontFamily: customerFonts.regular, fontSize: 13, lineHeight: 18, color: customer.muted, marginTop: 2 },
+  leadArt: { width: 56, height: 56, borderRadius: 12 },
+  leadTitle: { fontFamily: customerFonts.bold, fontSize: 15, lineHeight: 20, color: customer.navy },
+  leadBody: { fontFamily: customerFonts.regular, fontSize: 12, lineHeight: 17, color: customer.muted, marginTop: 2 },
 
   categoryTile: { alignItems: 'center', gap: 6 },
   categoryFrame: { borderRadius: 18, padding: 5 },
