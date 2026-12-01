@@ -43,7 +43,8 @@
           "photosPermission": "YuktiOne needs photo library access so you can choose a profile picture.",
           "cameraPermission": "YuktiOne needs camera access if you choose to take a profile photo."
         }
-      ]
+      ],
+      "expo-image"
     ],
     "experiments": {
       "typedRoutes": true

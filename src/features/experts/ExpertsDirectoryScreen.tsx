@@ -18,11 +18,12 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { PrimaryButton, SecondaryButton } from '@/components/brand';
+import { PrimaryButton, SecondaryButton, SignaturePhrase } from '@/components/brand';
+import { hapticSelection } from '@/services/feedback/haptics';
 import { DiscoverHeaderActions } from '@/features/customer/DiscoverHeaderActions';
 import { PressCard, RemoteImage, Skeleton } from '@/features/customer/home/media';
 import { expertInitials, expertTint } from '@/features/customer/liveCatalog';
-import { SpaceBackdrop, SpaceHeader, SpaceTitle } from '@/features/customer/myspace/SpaceDesign';
+import { SpaceBackdrop, SpaceHeader } from '@/features/customer/myspace/SpaceDesign';
 import { BottomNav } from '@/features/customer/ui';
 import {
   activeFilterCount,
@@ -46,7 +47,7 @@ import {
 } from '@/features/experts/expertsDirectory';
 import type { ApiExpert, ApiExpertCategory } from '@/services/api/catalog';
 import { resolveImageUrl } from '@/services/media/imageUrl';
-import { brand, customer, customerFonts, shadows } from '@/theme';
+import { brand, customer, customerFonts } from '@/theme';
 
 const PAD = 16;
 const GAP = 12;
@@ -141,7 +142,7 @@ export function ExpertsDirectoryScreen() {
 
   const shown = filters.experience ? experts.length : total;
   const countLabel =
-    filters.experience && !complete ? 'Counting experts…' : `${shown} ${shown === 1 ? 'Expert' : 'Experts'} Found`;
+    filters.experience && !complete ? 'Counting experts…' : `${shown} ${shown === 1 ? 'expert' : 'experts'} found`;
 
   const header = (
     <View style={[styles.headerStack, { paddingTop: Math.max(insets.top, 10) }]}>
@@ -149,7 +150,8 @@ export function ExpertsDirectoryScreen() {
         <SpaceBackdrop height={insets.top + 250} />
       </View>
       <SpaceHeader right={<DiscoverHeaderActions />} />
-      <SpaceTitle title="Experts" subtitle={SUBTITLE} />
+      <SignaturePhrase style={styles.title}>Experts</SignaturePhrase>
+      <Text style={styles.subtitle}>{SUBTITLE}</Text>
       {EXPERTS_LIVE ? (
         <>
           <ExpertSearch value={text} onChange={setText} busy={updating && Boolean(text)} />
@@ -306,7 +308,7 @@ function ExpertSearch({ value, onChange, busy }: { value: string; onChange: (val
         onChangeText={onChange}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        placeholder="Search experts or specialization..."
+        placeholder="Search"
         placeholderTextColor={customer.muted}
         maxLength={EXPERTS_QUERY_MAX}
         autoCapitalize="none"
@@ -354,7 +356,10 @@ const CategoryChips = memo(function CategoryChips({
             accessibilityRole="tab"
             aria-selected={on}
             accessibilityLabel={option.slug ? option.label : 'All experts'}
-            onPress={() => onSelect(option.slug)}
+            onPress={() => {
+              if (option.slug !== selected) void hapticSelection();
+              onSelect(option.slug);
+            }}
             style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && styles.pressed]}
           >
             <Text style={[styles.chipText, on && styles.chipTextOn]}>{option.label}</Text>
@@ -444,7 +449,7 @@ export const ExpertCard = memo(function ExpertCard({ expert, width }: { expert: 
             </Text>
           ) : null}
           <View style={styles.action}>
-            <Text style={styles.actionText}>View Profile</Text>
+            <Text style={styles.actionText}>View profile</Text>
             <Ionicons name="chevron-forward" size={13} color={brand.plum} />
           </View>
         </View>
@@ -547,7 +552,7 @@ function Option({ label, on, onPress }: { label: string; on: boolean; onPress: (
       onPress={onPress}
       style={({ pressed }) => [styles.option, on && styles.optionOn, pressed && styles.pressed]}
     >
-      {on ? <Ionicons name="checkmark" size={15} color={brand.white} /> : null}
+      {on ? <Ionicons name="checkmark" size={15} color={brand.plum} /> : null}
       <Text style={[styles.optionText, on && styles.optionTextOn]}>{label}</Text>
     </Pressable>
   );
@@ -602,17 +607,19 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.8 },
   flexFill: { flex: 1 },
 
+  title: { fontSize: 28, lineHeight: 34 },
+  subtitle: { fontFamily: customerFonts.regular, fontSize: 15, lineHeight: 21, color: customer.body, marginTop: -8 },
+
   search: {
-    minHeight: 50,
-    borderRadius: 25,
-    borderWidth: 1.5,
+    minHeight: 48,
+    borderRadius: 12,
+    borderWidth: 1,
     borderColor: customer.line,
     backgroundColor: brand.white,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    ...shadows.sm,
   },
   searchFocused: { borderColor: brand.plum },
   searchInput: {
@@ -627,35 +634,35 @@ const styles = StyleSheet.create({
   chipRow: { gap: 8, paddingVertical: 2 },
   chip: {
     justifyContent: 'center',
-    minHeight: 38,
-    paddingHorizontal: 16,
-    borderRadius: 999,
+    minHeight: 40,
+    paddingHorizontal: 14,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: brand.divider,
     backgroundColor: brand.white,
   },
-  chipOn: { backgroundColor: brand.plum, borderColor: brand.plum, ...shadows.brand },
+  chipOn: { backgroundColor: brand.plumSoft, borderColor: brand.plum },
   chipText: { fontFamily: customerFonts.semibold, fontSize: 13, color: brand.ink },
-  chipTextOn: { color: brand.white },
+  chipTextOn: { color: brand.plum },
 
   toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 40 },
-  count: { flex: 1, fontFamily: customerFonts.bold, fontSize: 17, letterSpacing: -0.2, color: brand.ink },
+  count: { flex: 1, fontFamily: customerFonts.semibold, fontSize: 15, letterSpacing: -0.2, color: brand.ink },
   filterButton: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     minHeight: 40,
-    paddingHorizontal: 16,
-    borderRadius: 999,
-    borderWidth: 1.5,
-    borderColor: brand.plumSoftDeep,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: brand.divider,
     backgroundColor: brand.white,
   },
   filterButtonOn: { backgroundColor: brand.plum, borderColor: brand.plum },
   filterText: { fontFamily: customerFonts.semibold, fontSize: 14, color: brand.plum },
   filterTextOn: { color: brand.white },
   filterBadge: {
-    fontFamily: customerFonts.bold,
+    fontFamily: customerFonts.semibold,
     fontSize: 11,
     color: brand.plum,
     backgroundColor: brand.white,
@@ -663,7 +670,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     paddingHorizontal: 5,
     paddingVertical: 1,
-    borderRadius: 999,
+    borderRadius: 8,
     overflow: 'hidden',
   },
 
@@ -672,17 +679,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 14,
     padding: 12,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#F3E6ED',
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: brand.divider,
     backgroundColor: brand.white,
-    ...shadows.sm,
   },
-  photo: { borderRadius: 14, overflow: 'hidden' },
+  photo: { borderRadius: 12, overflow: 'hidden' },
   initialsBox: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-  initials: { fontFamily: customerFonts.bold, fontSize: 26, color: brand.plum, letterSpacing: 0.5 },
+  initials: { fontFamily: customerFonts.bold, fontSize: 24, color: brand.plum },
   info: { flex: 1, minWidth: 0, gap: 3 },
-  name: { fontFamily: customerFonts.bold, fontSize: 16.5, lineHeight: 21, letterSpacing: -0.2, color: brand.ink },
+  name: { fontFamily: customerFonts.bold, fontSize: 16, lineHeight: 21, letterSpacing: -0.2, color: brand.ink },
   role: { fontFamily: customerFonts.medium, fontSize: 13, lineHeight: 18, color: '#3D3D4A' },
   topics: { fontFamily: customerFonts.regular, fontSize: 12, lineHeight: 16, color: brand.grey },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 14, rowGap: 2, marginTop: 2 },
@@ -690,7 +696,7 @@ const styles = StyleSheet.create({
   metaStrong: { fontFamily: customerFonts.semibold, fontSize: 12.5, color: brand.ink },
   metaText: { fontFamily: customerFonts.regular, fontSize: 12, color: brand.grey },
   foot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 6, marginTop: 6 },
-  price: { flexShrink: 0, fontFamily: customerFonts.bold, fontSize: 13.5, color: brand.ink },
+  price: { flexShrink: 0, fontFamily: customerFonts.semibold, fontSize: 13.5, color: brand.ink },
   priceFrom: { fontFamily: customerFonts.regular, fontSize: 11.5, color: brand.grey },
   action: {
     flexDirection: 'row',
@@ -700,8 +706,8 @@ const styles = StyleSheet.create({
     marginLeft: 'auto',
     paddingLeft: 12,
     paddingRight: 9,
-    borderRadius: 999,
-    borderWidth: 1.5,
+    borderRadius: 10,
+    borderWidth: 1,
     borderColor: brand.plumSoftDeep,
     backgroundColor: brand.plumSoft,
   },
@@ -742,16 +748,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    minHeight: 38,
+    minHeight: 40,
     paddingHorizontal: 14,
-    borderRadius: 999,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: brand.divider,
     backgroundColor: brand.white,
   },
-  optionOn: { backgroundColor: brand.plum, borderColor: brand.plum },
+  optionOn: { backgroundColor: brand.plumSoft, borderColor: brand.plum },
   optionText: { fontFamily: customerFonts.medium, fontSize: 13, color: brand.ink },
-  optionTextOn: { color: brand.white, fontFamily: customerFonts.semibold },
+  optionTextOn: { color: brand.plum, fontFamily: customerFonts.semibold },
   sheetActions: { flexDirection: 'row', gap: 10, paddingTop: 10 },
 
   skeletonList: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
@@ -759,21 +765,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     padding: 24,
-    borderRadius: 22,
+    borderRadius: 16,
     backgroundColor: brand.white,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: brand.divider,
   },
   stateMark: {
     width: 56,
     height: 56,
-    borderRadius: 18,
+    borderRadius: 16,
     backgroundColor: brand.plumSoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 4,
   },
-  stateTitle: { fontFamily: customerFonts.bold, fontSize: 18, color: brand.ink, textAlign: 'center' },
+  stateTitle: { fontFamily: customerFonts.bold, fontSize: 17, color: brand.ink, textAlign: 'center' },
   stateBody: { fontFamily: customerFonts.regular, fontSize: 14, lineHeight: 20, color: brand.grey, textAlign: 'center' },
   stateActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginTop: 8 },
 });

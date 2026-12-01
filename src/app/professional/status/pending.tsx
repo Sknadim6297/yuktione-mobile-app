@@ -1,70 +1,69 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { AppHeader } from '@/components/common/AppHeader';
-import { InfoBanner } from '@/components/common/InfoBanner';
-import { Button, Screen } from '@/components/ui';
-import { colors, radius, spacing, typography } from '@/theme';
+import { AuthShell, PrimaryButton, SecondaryButton } from '@/components/brand';
+import { brand, customerFonts } from '@/theme';
 
 export default function ProfessionalPendingScreen() {
   return (
-    <Screen scroll contentStyle={styles.content}>
-      <AppHeader title="Application status" subtitle="pending" />
-
-      <View style={styles.badge}>
-        <Text style={styles.badgeText}>status: pending</Text>
-      </View>
-
-      <Text style={styles.heading}>Your profile is under review</Text>
-      <Text style={styles.copy}>
-        On YuktiOne, newly registered professionals remain pending until an admin
-        accepts the application. Dashboard access is only allowed when status is
-        accepted.
-      </Text>
-
-      <InfoBanner
-        tone="pending"
-        title="No dashboard access yet"
-        message="This screen does not unlock bookings, earnings, or the live dashboard. That requires Sanctum auth plus status === accepted."
-      />
-
-      <View style={styles.actions}>
-        <Button title="Back to Professional join" onPress={() => router.replace('/professional/join')} />
-        <Button
-          title="View rejected status screen"
-          variant="ghost"
-          onPress={() => router.push('/professional/status/rejected')}
+    <AuthShell
+      badge="Under review"
+      title="Your application is being reviewed"
+      lead="New professional profiles stay pending until an admin accepts them"
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/professional/join'))}
+      footer={
+        <SecondaryButton
+          label="Back to join"
+          onPress={() => router.replace('/professional/join')}
         />
+      }
+    >
+      <View style={styles.panel}>
+        <View style={styles.iconWrap}>
+          <Ionicons name="time-outline" size={22} color={brand.plum} />
+        </View>
+        <Text style={styles.panelTitle}>No dashboard access yet</Text>
+        <Text style={styles.panelBody}>
+          Bookings, earnings and the live dashboard unlock only after your application is accepted.
+        </Text>
       </View>
-    </Screen>
+
+      <PrimaryButton
+        label="Sign in again"
+        icon="log-in-outline"
+        onPress={() => router.replace('/professional/login')}
+      />
+    </AuthShell>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    gap: spacing.lg,
+  panel: {
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: brand.divider,
+    backgroundColor: brand.plumSoft,
+    padding: 16,
+    gap: 8,
   },
-  badge: {
-    alignSelf: 'flex-start',
-    backgroundColor: colors.brand.lavenderSoft,
-    borderRadius: radius.full,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
+  iconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: brand.white,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  badgeText: {
-    ...typography.label,
-    color: colors.brand.lavender,
+  panelTitle: {
+    fontFamily: customerFonts.semibold,
+    fontSize: 15,
+    color: brand.ink,
   },
-  heading: {
-    ...typography.h1,
-    color: colors.text.primary,
-  },
-  copy: {
-    ...typography.body,
-    color: colors.text.secondary,
-  },
-  actions: {
-    gap: spacing.md,
-    marginTop: spacing.md,
+  panelBody: {
+    fontFamily: customerFonts.regular,
+    fontSize: 13.5,
+    lineHeight: 19,
+    color: brand.grey,
   },
 });

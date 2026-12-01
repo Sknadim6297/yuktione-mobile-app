@@ -128,9 +128,9 @@ export function SetPasswordScreen() {
 
   return (
     <AuthShell
-      badge="LAST STEP"
+      badge="Last step"
       title="Set your password"
-      lead="Create a secure password for your account."
+      lead="Create a secure password for your account"
       onBack={handleBack}
     >
       <AuthSteps current={3} />
@@ -202,25 +202,25 @@ export function SetPasswordScreen() {
 const styles = StyleSheet.create({
   rulesCard: {
     backgroundColor: brand.pearl,
-    borderRadius: 14,
-    borderWidth: 1,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: brand.divider,
     padding: 14,
-    gap: 9,
+    gap: 8,
   },
   rulesHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  rulesTitle: { fontFamily: customerFonts.bold, fontSize: 14, color: brand.ink },
+  rulesTitle: { fontFamily: customerFonts.semibold, fontSize: 14, color: brand.ink },
   ruleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   ruleDot: {
     width: 20,
     height: 20,
     borderRadius: 10,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: brand.silver,
     alignItems: 'center',
     justifyContent: 'center',
   },
   ruleDotMet: { backgroundColor: brand.plum, borderColor: brand.plum },
-  ruleLabel: { fontFamily: customerFonts.regular, fontSize: 13.5, color: brand.grey },
+  ruleLabel: { fontFamily: customerFonts.regular, fontSize: 13, color: brand.grey },
   ruleLabelMet: { color: brand.ink },
 });

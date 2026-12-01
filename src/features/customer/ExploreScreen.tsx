@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
+import { SignaturePhrase } from '@/components/brand';
 import { isApiConfigured } from '@/constants/config';
 import { FRONTEND_ONLY } from '@/constants/frontendOnly';
 import { formatInr } from '@/features/customer/content';
@@ -35,6 +36,7 @@ import {
 } from '@/services/api/catalog';
 import { resolveImageUrl, websiteImage } from '@/services/media/imageUrl';
 import { matchesCategory, selectTools, useToolsCatalogue, websiteListed } from '@/features/tools/toolsCatalogue';
+import { hapticSelection } from '@/services/feedback/haptics';
 import { customer, customerFonts, shadows } from '@/theme';
 
 const LIVE = !FRONTEND_ONLY && isApiConfigured();
@@ -130,6 +132,7 @@ export function ExploreScreen() {
   }, [directory.data]);
 
   const selectCategory = useCallback((next: ApiExpertCategory) => {
+    void hapticSelection();
     setCategory((current) => (current?.slug === next.slug ? null : { slug: next.slug, label: next.label }));
     requestAnimationFrame(() => {
       scrollRef.current?.scrollTo({ y: Math.max(resultsY.current - 8, 0), animated: true });
@@ -156,11 +159,9 @@ export function ExploreScreen() {
       right={<IconButton icon="search-outline" label="Search" onPress={() => router.push('/search')} />}
     >
       <View style={styles.intro}>
-        <Text style={styles.title} accessibilityRole="header">
-          Explore
-        </Text>
-        <Text style={styles.subtitle} numberOfLines={1}>
-          Guidance for your journey
+        <SignaturePhrase style={styles.title}>Explore</SignaturePhrase>
+        <Text style={styles.subtitle} numberOfLines={2}>
+          Experts, tools and programmes for what you need now
         </Text>
       </View>
 
@@ -274,7 +275,7 @@ function DiscoveryBanner({ width }: { width: number }) {
       </Svg>
       <View style={[styles.bannerContent, { width: wide ? '46%' : width < 360 ? '62%' : '58%' }]}>
         <Text style={styles.bannerTitle} accessibilityRole="header">
-          Find What Moves You Forward
+          Find what moves you forward
         </Text>
         <Text style={styles.bannerBody}>Explore expert guidance and tools for every stage of life.</Text>
       </View>
@@ -772,7 +773,7 @@ function StateCard({
 }
 
 const styles = StyleSheet.create({
-  intro: { gap: 4, marginTop: 2 },
+  intro: { gap: 8, marginTop: 2 },
   title: {
     fontFamily: customerFonts.bold,
     fontSize: 28,
@@ -839,7 +840,7 @@ const styles = StyleSheet.create({
   clear: {
     minHeight: 44,
     paddingHorizontal: 14,
-    borderRadius: 22,
+    borderRadius: 12,
     backgroundColor: customer.mint,
     flexDirection: 'row',
     alignItems: 'center',

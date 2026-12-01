@@ -9,7 +9,7 @@ export function Eyebrow({ label, inverse = false }: { label: string; inverse?: b
     <View style={styles.row}>
       <View style={[styles.rule, { backgroundColor: color }]} />
       <Text style={[styles.text, { color }]} numberOfLines={1}>
-        {label.toUpperCase()}
+        {label}
       </Text>
     </View>
   );
@@ -18,5 +18,5 @@ export function Eyebrow({ label, inverse = false }: { label: string; inverse?: b
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   rule: { width: 22, height: 1.5, borderRadius: 1 },
-  text: { fontFamily: customerFonts.bold, fontSize: 11, letterSpacing: 1.6 },
+  text: { fontFamily: customerFonts.semibold, fontSize: 13, letterSpacing: 0.2 },
 });

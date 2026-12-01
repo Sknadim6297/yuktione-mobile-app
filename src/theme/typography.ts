@@ -80,10 +80,50 @@ export const typography = {
     letterSpacing: 0.2,
   },
   button: {
-    fontFamily: fontFamilies.bold,
+    fontFamily: fontFamilies.semibold,
     fontSize: fontSizes.md,
     lineHeight: Math.round(fontSizes.md * lineHeights.tight),
-    letterSpacing: 0.1,
+    letterSpacing: 0,
+  },
+  /** Large result figures (money, BMI, progress). Tabular alignment via font variant where supported. */
+  figure: {
+    fontFamily: fontFamilies.bold,
+    fontSize: 32,
+    lineHeight: 38,
+    letterSpacing: -0.6,
+    fontVariant: ['tabular-nums'],
+  },
+  screenTitle: {
+    fontFamily: fontFamilies.bold,
+    fontSize: 26,
+    lineHeight: 32,
+    letterSpacing: -0.4,
+  },
+  sectionTitle: {
+    fontFamily: fontFamilies.semibold,
+    fontSize: 18,
+    lineHeight: 24,
+  },
+  cardTitle: {
+    fontFamily: fontFamilies.semibold,
+    fontSize: 16,
+    lineHeight: 22,
+  },
+  supporting: {
+    fontFamily: fontFamilies.regular,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  formLabel: {
+    fontFamily: fontFamilies.semibold,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  eyebrow: {
+    fontFamily: fontFamilies.semibold,
+    fontSize: 13,
+    lineHeight: 18,
+    letterSpacing: 0.2,
   },
 } as const;
 

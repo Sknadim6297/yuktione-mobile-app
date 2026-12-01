@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
     height: 210,
     borderRadius: 22,
     borderWidth: 2.5,
-    borderColor: 'rgba(54, 135, 127, 0.45)',
+    borderColor: 'rgba(138, 15, 77, 0.35)',
     backgroundColor: 'rgba(255,255,255,0.55)',
     overflow: 'hidden',
     shadowColor: toolPalette.shadow,
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
     margin: 6,
     borderRadius: 16,
     overflow: 'hidden',
-    backgroundColor: 'rgba(232, 243, 241, 0.55)',
+    backgroundColor: 'rgba(248, 234, 241, 0.7)',
     justifyContent: 'flex-end',
   },
   water: {
@@ -161,6 +161,6 @@ const styles = StyleSheet.create({
     bottom: 6,
     height: 8,
     borderRadius: 8,
-    backgroundColor: 'rgba(20, 43, 77, 0.08)',
+    backgroundColor: 'rgba(26, 26, 34, 0.08)',
   },
 });

@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius, spacing, typography } from '@/theme';
+import { brand, customerFonts } from '@/theme';
 
 type Tone = 'info' | 'warning' | 'pending' | 'error';
 
@@ -21,31 +21,39 @@ export function InfoBanner({ title, message, tone = 'info' }: InfoBannerProps) {
 
 const styles = StyleSheet.create({
   base: {
-    borderRadius: radius.lg,
-    padding: spacing.lg,
-    gap: spacing.xs,
+    borderRadius: 12,
+    padding: 14,
+    gap: 4,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   title: {
-    ...typography.label,
-    color: colors.text.primary,
+    fontFamily: customerFonts.semibold,
+    fontSize: 14,
+    color: brand.ink,
   },
   message: {
-    ...typography.caption,
-    color: colors.text.secondary,
+    fontFamily: customerFonts.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    color: brand.grey,
   },
 });
 
 const toneStyles = StyleSheet.create({
   info: {
-    backgroundColor: colors.brand.eucalyptusSoft,
+    backgroundColor: brand.plumSoft,
+    borderColor: brand.plumSoftDeep,
   },
   warning: {
-    backgroundColor: '#F7EBDD',
+    backgroundColor: '#FFF6EA',
+    borderColor: '#F3D6AE',
   },
   pending: {
-    backgroundColor: colors.brand.lavenderSoft,
+    backgroundColor: brand.pearl,
+    borderColor: brand.divider,
   },
   error: {
-    backgroundColor: '#F8E6E6',
+    backgroundColor: '#FDECEF',
+    borderColor: '#F3C3CD',
   },
 });

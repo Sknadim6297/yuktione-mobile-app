@@ -244,7 +244,7 @@ export function ProgressScreen() {
     <CustomerPage nav="progress" active="progress" onBack={() => router.back()} right={notificationsButton}>
       <View style={styles.heroRow}>
         <View style={styles.grow}>
-          <Heading>My Progress</Heading>
+          <Heading>My progress</Heading>
           <Subtitle>Activity from your YuktiOne account, plus what is saved on this device.</Subtitle>
         </View>
         <Image source={art.dawn} style={styles.heroArt} />
@@ -525,19 +525,19 @@ const styles = StyleSheet.create({
   subhead: { fontFamily: customerFonts.bold, fontSize: 14, color: customer.navy },
   goal: { gap: 6 },
   goalTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  track: { height: 8, borderRadius: 8, backgroundColor: customer.mintDeep, overflow: 'hidden' },
-  fill: { height: 8, borderRadius: 8, backgroundColor: customer.teal },
+  track: { height: 8, borderRadius: 4, backgroundColor: customer.mintDeep, overflow: 'hidden' },
+  fill: { height: 8, borderRadius: 4, backgroundColor: customer.teal },
   programme: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  programmeImage: { width: 52, height: 52, borderRadius: 14 },
-  percent: { fontFamily: customerFonts.bold, fontSize: 14, color: customer.teal },
+  programmeImage: { width: 52, height: 52, borderRadius: 12 },
+  percent: { fontFamily: customerFonts.semibold, fontSize: 14, color: customer.teal },
   donutRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   legend: { flex: 1, gap: 8 },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dot: { width: 10, height: 10, borderRadius: 5 },
   logRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 9 },
-  logDivider: { borderBottomWidth: 1, borderBottomColor: customer.line },
+  logDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: customer.line },
   entry: { gap: 2, paddingVertical: 10 },
   entryKind: { fontFamily: customerFonts.medium, fontSize: 11.5, color: customer.teal },
   historyLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
-  link: { fontFamily: customerFonts.bold, fontSize: 13, color: customer.teal, marginTop: 8 },
+  link: { fontFamily: customerFonts.semibold, fontSize: 13, color: customer.teal, marginTop: 8 },
 });

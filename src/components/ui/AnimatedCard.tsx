@@ -2,7 +2,7 @@ import { type ReactNode } from 'react';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { FadeInView } from '@/components/motion';
-import { colors, radius, shadows, spacing } from '@/theme';
+import { brand } from '@/theme';
 
 export type AnimatedCardProps = {
   children: ReactNode;
@@ -11,11 +11,7 @@ export type AnimatedCardProps = {
 };
 
 /** Soft surface card with optional entrance fade. */
-export function AnimatedCard({
-  children,
-  delayMs = 0,
-  style,
-}: AnimatedCardProps) {
+export function AnimatedCard({ children, delayMs = 0, style }: AnimatedCardProps) {
   return (
     <FadeInView delayMs={delayMs} style={[styles.card, style]}>
       {children}
@@ -25,11 +21,10 @@ export function AnimatedCard({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.background.surface,
-    borderRadius: radius.xl,
-    padding: spacing.xxl,
-    borderWidth: 1,
-    borderColor: colors.border.subtle,
-    ...shadows.sm,
+    backgroundColor: brand.white,
+    borderRadius: 14,
+    padding: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: brand.divider,
   },
 });

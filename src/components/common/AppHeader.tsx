@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, spacing, typography } from '@/theme';
+import { brand, customerFonts } from '@/theme';
 
 export type AppHeaderProps = {
   title?: string;
@@ -43,13 +43,17 @@ export function AppHeader({
             onPress={handleBack}
             style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
           >
-            <Ionicons name="chevron-back" size={22} color={colors.text.primary} />
+            <Ionicons name="chevron-back" size={22} color={brand.ink} />
           </Pressable>
         ) : (
           <View style={styles.backPlaceholder} />
         )}
         <View style={styles.titles}>
-          {title ? <Text style={styles.title}>{title}</Text> : null}
+          {title ? (
+            <Text style={styles.title} accessibilityRole="header">
+              {title}
+            </Text>
+          ) : null}
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
         </View>
         <View style={styles.right}>{rightSlot ?? <View style={styles.backPlaceholder} />}</View>
@@ -60,20 +64,22 @@ export function AppHeader({
 
 const styles = StyleSheet.create({
   wrap: {
-    marginBottom: spacing.lg,
+    marginBottom: 16,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: 8,
   },
   backBtn: {
     width: 40,
     height: 40,
-    borderRadius: 20,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.background.surface,
+    backgroundColor: brand.white,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: brand.divider,
   },
   pressed: {
     opacity: 0.75,
@@ -87,12 +93,16 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   title: {
-    ...typography.h3,
-    color: colors.text.primary,
+    fontFamily: customerFonts.semibold,
+    fontSize: 18,
+    lineHeight: 24,
+    color: brand.ink,
   },
   subtitle: {
-    ...typography.caption,
-    color: colors.text.secondary,
+    fontFamily: customerFonts.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    color: brand.grey,
   },
   right: {
     minWidth: 40,

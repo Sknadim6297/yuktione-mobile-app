@@ -1,3 +1,4 @@
+import { Image as ExpoImage } from 'expo-image';
 import { memo, type ReactNode, useEffect, useState } from 'react';
 import {
   Animated,
@@ -12,7 +13,8 @@ import {
 } from 'react-native';
 
 import { BRAND_ASSETS } from '@/constants/brandAssets';
-import { customer } from '@/theme';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { brand, customer, motion } from '@/theme';
 
 const NATIVE_DRIVER = Platform.OS !== 'web';
 
@@ -77,23 +79,17 @@ function FadeInImage({
   label?: string;
   onError: () => void;
 }) {
-  const [opacity] = useState(() => new Animated.Value(0));
   return (
-    <Animated.Image
+    <ExpoImage
       source={{ uri }}
-      resizeMode={resizeMode}
-      onLoad={() =>
-        Animated.timing(opacity, {
-          toValue: 1,
-          duration: 220,
-          useNativeDriver: NATIVE_DRIVER,
-        }).start()
-      }
+      contentFit={resizeMode === 'contain' ? 'contain' : resizeMode === 'stretch' ? 'fill' : 'cover'}
+      cachePolicy="memory-disk"
+      recyclingKey={uri}
+      transition={motion.navigation.fadeMs}
       onError={onError}
       accessible={Boolean(label)}
-      accessibilityRole={label ? 'image' : undefined}
       accessibilityLabel={label}
-      style={[styles.fill, { opacity, top: inset, right: inset, bottom: inset, left: inset }]}
+      style={[styles.fill, { top: inset, right: inset, bottom: inset, left: inset }]}
     />
   );
 }
@@ -107,17 +103,30 @@ export function BrandPlaceholder() {
 }
 
 export function Skeleton({ style }: { style?: StyleProp<ViewStyle> }) {
+  const reduceMotion = useReducedMotion();
   const [pulse] = useState(() => new Animated.Value(0.55));
   useEffect(() => {
+    if (reduceMotion) {
+      pulse.setValue(0.7);
+      return;
+    }
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: NATIVE_DRIVER }),
-        Animated.timing(pulse, { toValue: 0.55, duration: 700, useNativeDriver: NATIVE_DRIVER }),
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: motion.duration.slow * 2,
+          useNativeDriver: NATIVE_DRIVER,
+        }),
+        Animated.timing(pulse, {
+          toValue: 0.55,
+          duration: motion.duration.slow * 2,
+          useNativeDriver: NATIVE_DRIVER,
+        }),
       ]),
     );
     loop.start();
     return () => loop.stop();
-  }, [pulse]);
+  }, [pulse, reduceMotion]);
   return <Animated.View style={[styles.skeleton, { opacity: pulse }, style]} />;
 }
 
@@ -156,6 +165,6 @@ const styles = StyleSheet.create({
   fill: { ...StyleSheet.absoluteFill },
   placeholder: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   lotus: { width: '56%', height: '30%', opacity: 0.35 },
-  skeleton: { backgroundColor: customer.line, borderRadius: 12 },
-  pressed: { opacity: 0.92, transform: [{ scale: 0.985 }] },
+  skeleton: { backgroundColor: brand.plumSoftDeep, borderRadius: 12 },
+  pressed: { opacity: 0.92, transform: [{ scale: 0.975 }] },
 });

@@ -11,7 +11,8 @@ import { CustomerPage } from '@/features/customer/ui';
 import type { GratitudeEntry, JournalEntry, MoodEntry, MoodTone } from '@/services/api/mySpace';
 import { openWebsitePath } from '@/services/website/openWebsite';
 import type { WebsitePathKey } from '@/constants';
-import { brand, customerFonts, shadows } from '@/theme';
+import { brand, customerFonts } from '@/theme';
+import { hapticSelection } from '@/services/feedback/haptics';
 
 type Tab = {
   kind: HistoryKind;
@@ -166,10 +167,13 @@ export function ToolHistoryScreen() {
               key={item.kind}
               accessibilityRole="tab"
               aria-selected={on}
-              onPress={() => setKind(item.kind)}
+              onPress={() => {
+                if (!on) void hapticSelection();
+                setKind(item.kind);
+              }}
               style={[styles.tab, on && styles.tabOn]}
             >
-              <Ionicons name={item.icon} size={16} color={on ? brand.white : brand.plum} />
+              <Ionicons name={item.icon} size={16} color={brand.plum} />
               <Text style={[styles.tabText, on && styles.tabTextOn]} numberOfLines={1}>
                 {item.label}
               </Text>
@@ -264,47 +268,46 @@ const styles = StyleSheet.create({
     gap: 6,
     minHeight: 40,
     paddingHorizontal: 14,
-    borderRadius: 999,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: brand.silver,
     backgroundColor: brand.white,
   },
-  tabOn: { backgroundColor: brand.plum, borderColor: brand.plum },
+  tabOn: { backgroundColor: brand.plumSoft, borderColor: brand.plum },
   tabText: { fontFamily: customerFonts.semibold, fontSize: 13, color: brand.ink },
-  tabTextOn: { color: brand.white },
+  tabTextOn: { color: brand.plum },
 
   toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  count: { fontFamily: customerFonts.bold, fontSize: 14, color: brand.ink },
+  count: { fontFamily: customerFonts.semibold, fontSize: 14, color: brand.ink },
   webLink: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  webLinkText: { fontFamily: customerFonts.bold, fontSize: 12.5, color: brand.plum },
+  webLinkText: { fontFamily: customerFonts.semibold, fontSize: 12.5, color: brand.plum },
 
   list: { gap: 10 },
   card: {
     backgroundColor: brand.white,
-    borderRadius: 18,
-    borderWidth: 1,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: brand.divider,
     padding: 14,
     gap: 6,
-    ...shadows.sm,
   },
-  itemTitle: { fontFamily: customerFonts.bold, fontSize: 15, color: brand.ink },
+  itemTitle: { fontFamily: customerFonts.semibold, fontSize: 15, color: brand.ink },
   itemMeta: { fontFamily: customerFonts.semibold, fontSize: 12.5, color: brand.plum },
   itemBody: { fontFamily: customerFonts.regular, fontSize: 13.5, lineHeight: 20, color: '#3E3E4A' },
   itemTime: { fontFamily: customerFonts.medium, fontSize: 12, color: brand.grey, marginTop: 2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
+  chip: { borderRadius: 8, paddingHorizontal: 9, paddingVertical: 3 },
   chipText: { fontFamily: customerFonts.semibold, fontSize: 11.5 },
   answer: { gap: 2 },
   more: {
     minHeight: 46,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 999,
-    borderWidth: 1.5,
-    borderColor: brand.plum,
-    backgroundColor: brand.white,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: brand.plumSoftDeep,
+    backgroundColor: brand.plumSoft,
   },
-  moreText: { fontFamily: customerFonts.bold, fontSize: 14, color: brand.plum },
+  moreText: { fontFamily: customerFonts.semibold, fontSize: 14, color: brand.plum },
   end: { fontFamily: customerFonts.regular, fontSize: 12, color: brand.grey, textAlign: 'center', paddingVertical: 6 },
 });

@@ -13,7 +13,7 @@ import {
   professionalSetupSchema,
 } from '@/features/professional/setup/schema';
 import { openWebsitePath } from '@/services/website/openWebsite';
-import { colors, radius, spacing, typography } from '@/theme';
+import { brand, customerFonts, spacing } from '@/theme';
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -90,26 +90,30 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xxxl,
   },
   card: {
-    backgroundColor: colors.background.surface,
-    borderRadius: radius.xl,
-    padding: spacing.xl,
-    gap: spacing.md,
+    backgroundColor: brand.white,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: brand.divider,
+    padding: 16,
+    gap: 12,
   },
   cardTitle: {
-    ...typography.h3,
-    color: colors.text.primary,
-    marginBottom: spacing.xs,
+    fontFamily: customerFonts.semibold,
+    fontSize: 17,
+    color: brand.ink,
+    marginBottom: 4,
   },
-  row: {
-    gap: 2,
-  },
+  row: { gap: 2 },
   rowLabel: {
-    ...typography.caption,
-    color: colors.text.secondary,
+    fontFamily: customerFonts.medium,
+    fontSize: 12,
+    color: brand.grey,
   },
   rowValue: {
-    ...typography.body,
-    color: colors.text.primary,
+    fontFamily: customerFonts.regular,
+    fontSize: 15,
+    lineHeight: 21,
+    color: brand.ink,
   },
   actions: {
     flexDirection: 'row',

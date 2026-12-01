@@ -9,7 +9,8 @@ import { customerActions, useCustomerState } from '@/features/customer/store';
 import type { ApiUser } from '@/services/api/auth';
 import { fetchProfile } from '@/services/api/profile';
 import { clearAuthToken } from '@/services/api/tokenStorage';
-import { customer, customerFonts, shadows } from '@/theme';
+import { EmptyMark } from '@/components/brand';
+import { customer, customerFonts } from '@/theme';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -263,7 +264,7 @@ export function MenuRow({
 }
 
 export function EmptyNote({
-  icon,
+  icon: _icon,
   title,
   body,
   actionLabel,
@@ -276,15 +277,18 @@ export function EmptyNote({
   onAction?: () => void;
 }) {
   return (
-    <View style={styles.empty}>
-      <View style={styles.emptyIcon}>
-        <Ionicons name={icon} size={20} color={customer.teal} />
-      </View>
+    <View style={styles.empty} accessibilityLabel={`${title}. ${body}`}>
+      <EmptyMark style={styles.emptyMark} />
       <View style={styles.emptyText}>
         <Text style={styles.emptyTitle}>{title}</Text>
         <Text style={styles.emptyBody}>{body}</Text>
         {actionLabel && onAction ? (
-          <Pressable accessibilityRole="button" onPress={onAction} hitSlop={6}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={actionLabel}
+            onPress={onAction}
+            hitSlop={6}
+          >
             <Text style={styles.emptyAction}>{actionLabel}</Text>
           </Pressable>
         ) : null}
@@ -294,16 +298,16 @@ export function EmptyNote({
 }
 
 export const myspace = StyleSheet.create({
-  pageTitle: { fontFamily: customerFonts.bold, fontSize: 24, color: customer.navy },
+  pageTitle: { fontFamily: customerFonts.bold, fontSize: 24, letterSpacing: -0.4, color: customer.navy },
   pageIntro: { fontFamily: customerFonts.regular, fontSize: 14, lineHeight: 20, color: customer.body },
   body: { fontFamily: customerFonts.regular, fontSize: 13, lineHeight: 19, color: customer.body },
   meta: { fontFamily: customerFonts.regular, fontSize: 12, lineHeight: 17, color: customer.muted },
-  strong: { fontFamily: customerFonts.bold, fontSize: 15, color: customer.navy },
+  strong: { fontFamily: customerFonts.semibold, fontSize: 15, color: customer.navy },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   label: { fontFamily: customerFonts.medium, fontSize: 12, color: customer.body, marginBottom: 4 },
   input: {
     minHeight: 48,
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: customer.line,
     backgroundColor: customer.white,
@@ -324,7 +328,7 @@ const styles = StyleSheet.create({
     gap: 4,
     alignSelf: 'flex-start',
     backgroundColor: customer.mint,
-    borderRadius: 999,
+    borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
@@ -333,50 +337,48 @@ const styles = StyleSheet.create({
   tagTextDevice: { color: customer.lavenderInk },
   card: {
     backgroundColor: customer.white,
-    borderRadius: 20,
-    borderWidth: 1,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: customer.line,
     padding: 16,
     gap: 12,
-    ...shadows.sm,
   },
   cardLavender: { backgroundColor: customer.lavender, borderColor: '#F0D4E2' },
   cardMint: { backgroundColor: customer.mint, borderColor: customer.mintDeep },
   cardHead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
   cardHeadText: { flex: 1, gap: 5 },
-  cardTitle: { fontFamily: customerFonts.bold, fontSize: 16, color: customer.navy },
-  cardAction: { fontFamily: customerFonts.bold, fontSize: 13, color: customer.teal },
+  cardTitle: { fontFamily: customerFonts.semibold, fontSize: 16, color: customer.navy },
+  cardAction: { fontFamily: customerFonts.semibold, fontSize: 13, color: customer.teal },
   stat: {
     flexBasis: '47%',
     flexGrow: 1,
     backgroundColor: customer.cream,
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: customer.line,
     padding: 12,
     gap: 4,
   },
   statIcon: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
-  statValue: { fontFamily: customerFonts.bold, fontSize: 20, color: customer.navy },
+  statValue: { fontFamily: customerFonts.semibold, fontSize: 20, color: customer.navy },
   statLabel: { fontFamily: customerFonts.regular, fontSize: 12, lineHeight: 16, color: customer.muted },
   quick: {
     flexBasis: '47%',
     flexGrow: 1,
     backgroundColor: customer.white,
-    borderRadius: 18,
-    borderWidth: 1,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: customer.line,
     padding: 14,
     gap: 3,
-    ...shadows.sm,
   },
   quickTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 8 },
-  quickIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  quickLabel: { fontFamily: customerFonts.bold, fontSize: 14, color: customer.navy },
+  quickIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  quickLabel: { fontFamily: customerFonts.semibold, fontSize: 14, color: customer.navy },
   quickHint: { fontFamily: customerFonts.regular, fontSize: 12, color: customer.muted },
   pressed: { opacity: 0.75 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
-  rowDivider: { borderBottomWidth: 1, borderBottomColor: customer.line },
+  rowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: customer.line },
   rowIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: customer.mint, alignItems: 'center', justifyContent: 'center' },
   rowIconDanger: { backgroundColor: customer.pink },
   rowText: { flex: 1, gap: 2 },
@@ -387,15 +389,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 12,
     backgroundColor: customer.cream,
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: customer.line,
     borderStyle: 'dashed',
     padding: 14,
   },
-  emptyIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: customer.mint, alignItems: 'center', justifyContent: 'center' },
+  emptyMark: { width: 52, height: 52, borderRadius: 16 },
   emptyText: { flex: 1, gap: 3 },
-  emptyTitle: { fontFamily: customerFonts.bold, fontSize: 14, color: customer.navy },
+  emptyTitle: { fontFamily: customerFonts.semibold, fontSize: 14, color: customer.navy },
   emptyBody: { fontFamily: customerFonts.regular, fontSize: 12.5, lineHeight: 18, color: customer.body },
   emptyAction: { fontFamily: customerFonts.bold, fontSize: 13, color: customer.teal, marginTop: 4 },
 });

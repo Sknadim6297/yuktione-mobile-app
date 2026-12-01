@@ -1,14 +1,16 @@
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { EmptyMark } from '@/components/brand';
 import { FadeInView } from '@/components/motion';
 import { Button } from '@/components/ui/Button';
-import { colors, spacing, typography } from '@/theme';
+import { brand, customerFonts } from '@/theme';
 
 export type EmptyStateProps = {
   title: string;
   description?: string;
   actionLabel?: string;
   onAction?: () => void;
+  tone?: 'calm' | 'alert' | 'success';
 };
 
 export function EmptyState({
@@ -16,15 +18,19 @@ export function EmptyState({
   description,
   actionLabel,
   onAction,
+  tone = 'calm',
 }: EmptyStateProps) {
   return (
     <FadeInView style={styles.container}>
+      <EmptyMark tone={tone} />
       <Text style={styles.title} accessibilityRole="header">
         {title}
       </Text>
       {description ? <Text style={styles.description}>{description}</Text> : null}
       {actionLabel && onAction ? (
-        <Button title={actionLabel} onPress={onAction} style={styles.action} />
+        <View style={styles.action}>
+          <Button title={actionLabel} onPress={onAction} />
+        </View>
       ) : null}
     </FadeInView>
   );
@@ -35,22 +41,27 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.md,
-    padding: spacing.xxl,
+    gap: 12,
+    padding: 28,
   },
   title: {
-    ...typography.h3,
-    color: colors.text.primary,
+    fontFamily: customerFonts.semibold,
+    fontSize: 18,
+    lineHeight: 24,
+    color: brand.ink,
     textAlign: 'center',
   },
   description: {
-    ...typography.body,
-    color: colors.text.secondary,
+    fontFamily: customerFonts.regular,
+    fontSize: 14,
+    lineHeight: 20,
+    color: brand.grey,
     textAlign: 'center',
     maxWidth: 320,
   },
   action: {
-    marginTop: spacing.md,
+    marginTop: 8,
     maxWidth: 280,
+    alignSelf: 'stretch',
   },
 });

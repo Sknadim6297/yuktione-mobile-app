@@ -37,17 +37,26 @@ export function clearPendingRegistration(): void {
   pending = null;
 }
 
+/** Capitalise the first letter of each word; leave the rest unchanged. */
+function capitaliseWords(value: string): string {
+  return value
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toLocaleUpperCase() + part.slice(1))
+    .join(' ');
+}
+
 export function splitFullName(fullName: string): { firstName: string; lastName: string } {
   const parts = fullName.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) {
     return { firstName: '', lastName: '' };
   }
-  const first = parts[0] ?? '';
+  const first = capitaliseWords(parts[0] ?? '');
   if (parts.length === 1) {
     return { firstName: first, lastName: first };
   }
   return {
     firstName: first,
-    lastName: parts.slice(1).join(' '),
+    lastName: capitaliseWords(parts.slice(1).join(' ')),
   };
 }

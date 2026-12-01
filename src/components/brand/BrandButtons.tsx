@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import {
   ActivityIndicator,
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -10,7 +9,9 @@ import {
 } from 'react-native';
 
 import { BrandGradient } from '@/components/brand/BrandGradient';
-import { brand, brandGradients, customerFonts, shadows } from '@/theme';
+import { PressableScale } from '@/components/motion';
+import { hapticSelection } from '@/services/feedback/haptics';
+import { brand, brandGradients, customerFonts } from '@/theme';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -27,7 +28,7 @@ type ButtonProps = {
   testID?: string;
 };
 
-/** Website primary CTA — plum gradient pill (.yk-hero__btn--primary / .y1-btn). */
+/** Website primary CTA — plum gradient with press scale. */
 export function PrimaryButton({
   label,
   onPress,
@@ -43,22 +44,19 @@ export function PrimaryButton({
   const inactive = disabled || loading;
   const iconNode = icon ? <Ionicons name={icon} size={18} color={brand.white} /> : null;
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       testID={testID}
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: Boolean(inactive), busy: Boolean(loading) }}
       disabled={inactive}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.base,
-        compact && styles.compact,
-        !inactive && shadows.brand,
-        pressed && !inactive && styles.pressed,
-        inactive && styles.inactive,
-        style,
-      ]}
+      scaleTo={0.975}
+      onPress={() => {
+        void hapticSelection();
+        onPress();
+      }}
+      style={[styles.base, compact && styles.compact, inactive && styles.inactive, style]}
     >
       <BrandGradient colors={brandGradients.button} angle={90} style={styles.fill} />
       {loading ? (
@@ -72,11 +70,11 @@ export function PrimaryButton({
           {iconPosition === 'end' ? iconNode : null}
         </View>
       )}
-    </Pressable>
+    </PressableScale>
   );
 }
 
-/** Website secondary CTA — white pill with plum outline (.y1-btn--secondary). */
+/** Website secondary CTA — white surface with plum outline. */
 export function SecondaryButton({
   label,
   onPress,
@@ -92,19 +90,22 @@ export function SecondaryButton({
   const inactive = disabled || loading;
   const iconNode = icon ? <Ionicons name={icon} size={18} color={brand.plum} /> : null;
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       testID={testID}
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: Boolean(inactive), busy: Boolean(loading) }}
       disabled={inactive}
-      onPress={onPress}
-      style={({ pressed }) => [
+      scaleTo={0.975}
+      onPress={() => {
+        void hapticSelection();
+        onPress();
+      }}
+      style={[
         styles.base,
         styles.secondary,
         compact && styles.compact,
-        pressed && !inactive && styles.secondaryPressed,
         inactive && styles.inactive,
         style,
       ]}
@@ -120,32 +121,30 @@ export function SecondaryButton({
           {iconPosition === 'end' ? iconNode : null}
         </View>
       )}
-    </Pressable>
+    </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
   base: {
     minHeight: 52,
-    borderRadius: 999,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 22,
+    paddingHorizontal: 20,
     overflow: 'hidden',
     backgroundColor: brand.plum,
   },
-  fill: { borderRadius: 999 },
+  fill: { borderRadius: 14 },
   compact: { minHeight: 42, paddingHorizontal: 16 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  pressed: { opacity: 0.92, transform: [{ scale: 0.985 }] },
   inactive: { opacity: 0.55 },
-  primaryText: { color: brand.white, fontFamily: customerFonts.bold, fontSize: 16, letterSpacing: 0.1 },
+  primaryText: { color: brand.white, fontFamily: customerFonts.semibold, fontSize: 16 },
   compactText: { fontSize: 14 },
   secondary: {
     backgroundColor: brand.white,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: brand.plum,
   },
-  secondaryPressed: { backgroundColor: brand.plumSoft, borderColor: brand.magenta },
-  secondaryText: { color: brand.plum, fontFamily: customerFonts.bold, fontSize: 15 },
+  secondaryText: { color: brand.plum, fontFamily: customerFonts.semibold, fontSize: 15 },
 });

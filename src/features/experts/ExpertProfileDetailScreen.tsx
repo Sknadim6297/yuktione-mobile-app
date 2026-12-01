@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BrandGradient, PrimaryButton } from '@/components/brand';
+import { buildOriginUrl } from '@/constants/config';
 import { openDates, planTitle, rupees, sessionsLabel, shortDate, useExpertAvailability } from '@/features/booking/bookingData';
 import { RemoteImage, Skeleton } from '@/features/customer/home/media';
 import { expertInitials, expertTint } from '@/features/customer/liveCatalog';
@@ -27,10 +28,10 @@ import {
   hasReviews,
   useExpertDetail,
 } from '@/features/experts/expertsDirectory';
-import { buildOriginUrl } from '@/constants/config';
 import type { ApiExpert, ApiExpertReview, ApiSessionRate } from '@/services/api/catalog';
+import { hapticSelection } from '@/services/feedback/haptics';
 import { resolveImageUrl } from '@/services/media/imageUrl';
-import { brand, customer, customerFonts, shadows } from '@/theme';
+import { brand, customer, customerFonts } from '@/theme';
 
 const MAX_FRAME = 720;
 const BIO_PREVIEW = 280;
@@ -286,7 +287,10 @@ function ProfileBody({ expert, frame, topBar }: { expert: ApiExpert; frame: numb
                   key={item.id}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: on }}
-                  onPress={() => setTab(item.id)}
+                  onPress={() => {
+                    if (!on) void hapticSelection();
+                    setTab(item.id);
+                  }}
                   style={({ pressed }) => [styles.tab, on && styles.tabOn, pressed && styles.pressed]}
                 >
                   <Text style={[styles.tabText, on && styles.tabTextOn]}>{item.label}</Text>
@@ -614,28 +618,30 @@ const styles = StyleSheet.create({
     zIndex: 5,
   },
   round: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(255,255,255,0.94)',
-    ...shadows.sm,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: brand.divider,
   },
 
   hero: { width: '100%', overflow: 'hidden' },
   heroFrame: { flex: 1 },
   heroFallback: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   heroInitials: {
-    width: 148,
-    height: 148,
-    borderRadius: 74,
+    width: 140,
+    height: 140,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: brand.white,
-    ...shadows.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: brand.divider,
   },
-  heroInitialsText: { fontFamily: customerFonts.bold, fontSize: 52, color: brand.plum, letterSpacing: 1 },
+  heroInitialsText: { fontFamily: customerFonts.bold, fontSize: 48, color: brand.plum },
   available: {
     position: 'absolute',
     left: 16,
@@ -645,9 +651,10 @@ const styles = StyleSheet.create({
     gap: 7,
     paddingHorizontal: 12,
     paddingVertical: 7,
-    borderRadius: 999,
+    borderRadius: 10,
     backgroundColor: 'rgba(255,255,255,0.95)',
-    ...shadows.sm,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: brand.divider,
   },
   availableDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#12B76A' },
   availableText: { fontFamily: customerFonts.semibold, fontSize: 12.5, color: brand.ink },
@@ -655,12 +662,11 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: 16, gap: 14, marginTop: -36 },
   identity: {
     gap: 6,
-    padding: 18,
-    borderRadius: 24,
+    padding: 16,
+    borderRadius: 16,
     backgroundColor: brand.white,
-    borderWidth: 1,
-    borderColor: '#F3E6ED',
-    ...shadows.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: brand.divider,
   },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   name: { flexShrink: 1, fontFamily: customerFonts.bold, fontSize: 24, lineHeight: 30, letterSpacing: -0.4, color: brand.ink },
@@ -676,7 +682,7 @@ const styles = StyleSheet.create({
   facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 4, marginTop: 2 },
   fact: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   factText: { fontFamily: customerFonts.semibold, fontSize: 13, color: brand.ink },
-  price: { fontFamily: customerFonts.bold, fontSize: 18, color: brand.plum, marginTop: 4 },
+  price: { fontFamily: customerFonts.semibold, fontSize: 18, color: brand.plum, marginTop: 4 },
   priceSuffix: { fontFamily: customerFonts.regular, fontSize: 13, color: brand.grey },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
   chip: {
@@ -688,7 +694,7 @@ const styles = StyleSheet.create({
     borderColor: brand.plumSoftDeep,
     paddingHorizontal: 11,
     paddingVertical: 5,
-    borderRadius: 999,
+    borderRadius: 10,
     overflow: 'hidden',
   },
   quote: {
@@ -696,7 +702,7 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 8,
     padding: 12,
-    borderRadius: 16,
+    borderRadius: 12,
     backgroundColor: '#FBF5F8',
     borderLeftWidth: 3,
     borderLeftColor: brand.plum,
@@ -707,9 +713,9 @@ const styles = StyleSheet.create({
   trustStacked: {
     gap: 12,
     padding: 14,
-    borderRadius: 20,
+    borderRadius: 16,
     backgroundColor: brand.white,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: brand.divider,
   },
   trustRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -718,13 +724,13 @@ const styles = StyleSheet.create({
     minWidth: 0,
     gap: 6,
     padding: 12,
-    borderRadius: 18,
+    borderRadius: 14,
     backgroundColor: brand.white,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: brand.divider,
   },
   trustIcon: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  trustTitle: { fontFamily: customerFonts.bold, fontSize: 13, lineHeight: 17, color: brand.ink },
+  trustTitle: { fontFamily: customerFonts.semibold, fontSize: 13, lineHeight: 17, color: brand.ink },
   trustBody: { fontFamily: customerFonts.regular, fontSize: 11.5, lineHeight: 15, color: brand.grey },
 
   nextCard: {
@@ -732,7 +738,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     padding: 14,
-    borderRadius: 20,
+    borderRadius: 16,
     backgroundColor: brand.plumSoft,
     borderWidth: 1,
     borderColor: brand.plumSoftDeep,
@@ -740,42 +746,42 @@ const styles = StyleSheet.create({
   nextIcon: {
     width: 42,
     height: 42,
-    borderRadius: 14,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: brand.plum,
   },
   nextLabel: { fontFamily: customerFonts.medium, fontSize: 12, color: brand.grey },
-  nextValue: { fontFamily: customerFonts.bold, fontSize: 14.5, color: brand.ink },
+  nextValue: { fontFamily: customerFonts.semibold, fontSize: 14.5, color: brand.ink },
   tabs: { gap: 8, paddingVertical: 2 },
   tab: {
     minHeight: 40,
-    paddingHorizontal: 16,
-    borderRadius: 999,
+    paddingHorizontal: 14,
+    borderRadius: 12,
     justifyContent: 'center',
     backgroundColor: brand.white,
     borderWidth: 1,
     borderColor: brand.divider,
   },
-  tabOn: { backgroundColor: brand.plum, borderColor: brand.plum },
+  tabOn: { backgroundColor: brand.plumSoft, borderColor: brand.plum },
   tabText: { fontFamily: customerFonts.semibold, fontSize: 13.5, color: '#3D3D4A' },
-  tabTextOn: { color: brand.white },
+  tabTextOn: { color: brand.plum },
 
   section: {
     gap: 12,
-    padding: 18,
-    borderRadius: 22,
+    padding: 16,
+    borderRadius: 16,
     backgroundColor: brand.white,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: brand.divider,
   },
-  sectionTitle: { fontFamily: customerFonts.bold, fontSize: 17, color: brand.ink },
+  sectionTitle: { fontFamily: customerFonts.bold, fontSize: 16, color: brand.ink },
   bodyText: { fontFamily: customerFonts.regular, fontSize: 14.5, lineHeight: 22, color: '#3D3D4A' },
   empty: { fontFamily: customerFonts.regular, fontSize: 14, lineHeight: 20, color: brand.grey },
   link: { fontFamily: customerFonts.semibold, fontSize: 14, color: brand.plum },
   stats: { flexDirection: 'row', gap: 10, marginTop: 2 },
-  stat: { flex: 1, minWidth: 0, padding: 12, borderRadius: 16, backgroundColor: brand.pearl, borderWidth: 1, borderColor: brand.divider, gap: 2 },
-  statValue: { fontFamily: customerFonts.bold, fontSize: 14, color: brand.ink },
+  stat: { flex: 1, minWidth: 0, padding: 12, borderRadius: 12, backgroundColor: brand.pearl, borderWidth: StyleSheet.hairlineWidth, borderColor: brand.divider, gap: 2 },
+  statValue: { fontFamily: customerFonts.semibold, fontSize: 14, color: brand.ink },
   statLabel: { fontFamily: customerFonts.regular, fontSize: 12, color: brand.grey },
 
   list: { gap: 12 },
@@ -790,7 +796,7 @@ const styles = StyleSheet.create({
   },
   rateTitle: { fontFamily: customerFonts.semibold, fontSize: 14.5, color: brand.ink },
   rateMeta: { fontFamily: customerFonts.regular, fontSize: 12.5, lineHeight: 18, color: brand.grey },
-  rateTotal: { fontFamily: customerFonts.bold, fontSize: 14, color: brand.plum },
+  rateTotal: { fontFamily: customerFonts.semibold, fontSize: 14, color: brand.plum },
   qual: { flexDirection: 'row', alignItems: 'center', gap: 12 },
 
   ratingSummary: {
@@ -798,15 +804,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 14,
     padding: 14,
-    borderRadius: 18,
-    backgroundColor: '#FDF8EC',
+    borderRadius: 14,
+    backgroundColor: brand.pearl,
   },
   ratingBig: { fontFamily: customerFonts.bold, fontSize: 32, color: brand.ink },
   ratingCount: { fontFamily: customerFonts.regular, fontSize: 12.5, color: brand.grey, marginTop: 2 },
   stars: { flexDirection: 'row', gap: 2 },
-  review: { gap: 6, paddingTop: 12, borderTopWidth: 1, borderTopColor: brand.divider },
+  review: { gap: 6, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: brand.divider },
   reviewHead: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  reviewScore: { fontFamily: customerFonts.bold, fontSize: 13, color: brand.ink },
+  reviewScore: { fontFamily: customerFonts.semibold, fontSize: 13, color: brand.ink },
   reviewDate: { marginLeft: 'auto', fontFamily: customerFonts.regular, fontSize: 12, color: brand.grey },
 
   footer: {
@@ -817,12 +823,11 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingHorizontal: 16,
     backgroundColor: brand.white,
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: brand.divider,
-    ...shadows.md,
   },
   footerRow: { width: '100%', maxWidth: MAX_FRAME - 32, flexDirection: 'row', alignItems: 'center', gap: 14 },
   footerPrice: { gap: 1 },
   footerFrom: { fontFamily: customerFonts.regular, fontSize: 12, color: brand.grey },
-  footerAmount: { fontFamily: customerFonts.bold, fontSize: 18, color: brand.ink },
+  footerAmount: { fontFamily: customerFonts.semibold, fontSize: 18, color: brand.ink },
 });

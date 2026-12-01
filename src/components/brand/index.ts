@@ -3,6 +3,8 @@ export { BrandBackground } from './BrandBackground';
 export { BrandGradient } from './BrandGradient';
 export { BrandLogo } from './BrandLogo';
 export { PrimaryButton, SecondaryButton } from './BrandButtons';
+export { EmptyMark } from './EmptyMark';
 export { Eyebrow } from './Eyebrow';
+export { SignaturePhrase } from './SignaturePhrase';
 export { FocalImage } from './FocalImage';
 export { FormInput } from './FormInput';

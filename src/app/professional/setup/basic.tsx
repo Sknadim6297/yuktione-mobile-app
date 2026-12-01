@@ -60,8 +60,18 @@ export default function SetupBasicScreen() {
           label="Last name"
           value={values.last_name}
           onChangeText={(last_name) => updateValues({ last_name })}
+          onBlur={() => {
+            const cleaned = values.last_name
+              .trim()
+              .split(/\s+/)
+              .filter(Boolean)
+              .map((part) => part.charAt(0).toLocaleUpperCase() + part.slice(1))
+              .join(' ');
+            if (cleaned && cleaned !== values.last_name) updateValues({ last_name: cleaned });
+          }}
           error={errors.last_name}
           autoComplete="family-name"
+          autoCapitalize="words"
         />
         <Input
           label="Email"

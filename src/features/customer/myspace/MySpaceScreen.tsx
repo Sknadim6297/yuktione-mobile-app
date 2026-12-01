@@ -109,18 +109,18 @@ function GuestSpace() {
         <MenuItem
           first
           icon="grid-outline"
-          title="Explore Tools"
+          title="Explore tools"
           subtitle="Wellbeing, career and planning tools"
           onPress={() => router.push('/(tabs)/tools')}
         />
         <MenuItem
           icon="people-outline"
-          title="Find an Expert"
+          title="Find an expert"
           subtitle="Browse verified YuktiOne experts"
           onPress={() => router.push('/(tabs)/experts')}
         />
-        <MenuItem icon="help-circle-outline" title="Help & Support" subtitle="Get assistance and FAQs" onPress={goHelp} />
-        <MenuItem icon="settings-outline" title="App Settings" subtitle="App details and device data" onPress={goSettings} />
+        <MenuItem icon="help-circle-outline" title="Help & support" subtitle="Get assistance and FAQs" onPress={goHelp} />
+        <MenuItem icon="settings-outline" title="App settings" subtitle="App details and device data" onPress={goSettings} />
       </MenuCard>
     </SpacePage>
   );
@@ -191,7 +191,7 @@ function SignedInSpace() {
       <StatRow>
         <StatCard
           icon="time-outline"
-          label="Tool History"
+          label="Tool history"
           value={historyCount}
           loading={accountLive && activity.isLoading}
           onPress={goHistory}
@@ -225,32 +225,32 @@ function SignedInSpace() {
         <MenuItem
           first
           icon="bookmark-outline"
-          title="Saved Tools"
+          title="Saved tools"
           subtitle="Your saved tool results, kept on the website"
           external
           onPress={() => void openWebsitePath('customerSavedTools')}
         />
-        <MenuItem icon="time-outline" title="Tool History" subtitle="Your past tool results" onPress={goHistory} />
+        <MenuItem icon="time-outline" title="Tool history" subtitle="Your past tool results" onPress={goHistory} />
         <MenuItem
           icon="calendar-outline"
-          title="My Bookings"
+          title="My bookings"
           subtitle="Your expert consultations"
           onPress={goBookings}
         />
-        <MenuItem icon="people-outline" title="My Profile" subtitle="View and update your profile" onPress={goProfile} />
+        <MenuItem icon="people-outline" title="My profile" subtitle="View and update your profile" onPress={goProfile} />
         <MenuItem
           icon="settings-outline"
-          title="Account Settings"
+          title="Account settings"
           subtitle="App details, device data and notifications"
           onPress={goSettings}
         />
         <MenuItem
           icon="shield-checkmark-outline"
-          title="Privacy & Security"
+          title="Privacy & security"
           subtitle="Password, signed-in device and policies"
           onPress={() => router.push('/account/security')}
         />
-        <MenuItem icon="help-circle-outline" title="Help & Support" subtitle="Get assistance and FAQs" onPress={goHelp} />
+        <MenuItem icon="help-circle-outline" title="Help & support" subtitle="Get assistance and FAQs" onPress={goHelp} />
       </MenuCard>
 
       <MenuCard label="More on the website">
@@ -264,21 +264,21 @@ function SignedInSpace() {
         />
         <MenuItem
           icon="gift-outline"
-          title="Refer & Earn"
+          title="Refer & earn"
           subtitle="Yukti Points and referrals"
           external
           onPress={() => void openWebsitePath('customerReferEarn')}
         />
         <MenuItem
           icon="chatbubbles-outline"
-          title="Message Support"
+          title="Message support"
           subtitle="Chat with the YuktiOne team"
           external
           onPress={() => void openWebsitePath('customerSupportChat')}
         />
         <MenuItem
           icon="add-circle-outline"
-          title="Additional Services"
+          title="Additional services"
           subtitle="Additional consultation services and payments"
           external
           onPress={() => void openWebsitePath('customerAdditionalServices')}
@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: customer.canvas },
   scroll: { alignItems: 'center', paddingBottom: 28 },
   content: { paddingHorizontal: 16, gap: 18 },
-  skeletonCard: { height: 128, borderRadius: 24 },
-  skeletonStats: { height: 92, borderRadius: 18 },
-  skeletonMenu: { height: 300, borderRadius: 20 },
+  skeletonCard: { height: 128, borderRadius: 16 },
+  skeletonStats: { height: 92, borderRadius: 14 },
+  skeletonMenu: { height: 300, borderRadius: 16 },
 });

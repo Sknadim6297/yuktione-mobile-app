@@ -50,7 +50,7 @@ import {
 import { isApiConfigured } from '@/constants/config';
 import { FRONTEND_ONLY } from '@/constants/frontendOnly';
 import { fetchExpert, fetchExperts } from '@/services/api/catalog';
-import { customer, customerFonts } from '@/theme';
+import { brand, customer, customerFonts } from '@/theme';
 
 function ExpertRow({
   expert,
@@ -527,18 +527,18 @@ export function MyBookingsScreen() {
       onBack={() => router.back()}
       right={<IconButton icon="notifications-outline" label="Notifications" onPress={() => router.push('/notifications')} />}
     >
-      <Heading>My Bookings</Heading>
+      <Heading>My bookings</Heading>
       <Subtitle>Sessions booked with YuktiOne experts on your account.</Subtitle>
       <AccountBookings />
       {/* Device-local preview bookings are not shown in production — server records only. */}
       {FRONTEND_ONLY ? <DeviceBookings /> : null}
       <Pressable style={styles.bookBanner} onPress={() => router.push('/(tabs)/experts')}>
-        <Ionicons name="calendar-outline" size={22} color={customer.teal} />
+        <Ionicons name="calendar-outline" size={22} color={brand.plum} />
         <View style={{ flex: 1 }}>
-          <Text style={styles.promoTitle}>Book a New Session</Text>
-          <Text style={styles.meta}>Get personalised guidance from our verified experts.</Text>
+          <Text style={styles.promoTitle}>Book a session</Text>
+          <Text style={styles.meta}>Choose a verified expert and a time that fits.</Text>
         </View>
-        <Ionicons name="chevron-forward" size={18} color={customer.teal} />
+        <Ionicons name="chevron-forward" size={18} color={brand.plum} />
       </Pressable>
     </CustomerPage>
   );
@@ -648,9 +648,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     backgroundColor: customer.white,
-    borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: customer.teal,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: brand.plumSoftDeep,
     padding: 14,
   },
 });

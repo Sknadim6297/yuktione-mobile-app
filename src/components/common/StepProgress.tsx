@@ -6,7 +6,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { colors, motion, radius, spacing, typography } from '@/theme';
+import { brand, customerFonts, motion } from '@/theme';
 
 export type StepProgressProps = {
   steps: string[];
@@ -23,11 +23,8 @@ function Segment({ active }: { active: boolean }) {
   }, [active, progress]);
 
   const style = useAnimatedStyle(() => ({
-    opacity: 0.35 + progress.value * 0.65,
-    transform: [{ scaleY: 0.85 + progress.value * 0.15 }],
-    backgroundColor: active
-      ? colors.brand.eucalyptus
-      : colors.border.subtle,
+    opacity: 0.4 + progress.value * 0.6,
+    backgroundColor: active ? brand.plum : brand.plumSoftDeep,
   }));
 
   return <Animated.View style={[styles.segment, style]} />;
@@ -59,25 +56,22 @@ export function StepProgress({ steps, currentIndex }: StepProgressProps) {
 }
 
 const styles = StyleSheet.create({
-  wrap: {
-    gap: spacing.sm,
-    marginBottom: spacing.xl,
-  },
+  wrap: { gap: 8, marginBottom: 16 },
   meta: {
-    ...typography.caption,
-    color: colors.text.muted,
+    fontFamily: customerFonts.medium,
+    fontSize: 12,
+    color: brand.grey,
   },
   current: {
-    ...typography.h3,
-    color: colors.text.primary,
+    fontFamily: customerFonts.semibold,
+    fontSize: 18,
+    lineHeight: 24,
+    color: brand.ink,
   },
-  track: {
-    flexDirection: 'row',
-    gap: spacing.xs,
-  },
+  track: { flexDirection: 'row', gap: 4 },
   segment: {
     flex: 1,
-    height: 6,
-    borderRadius: radius.full,
+    height: 4,
+    borderRadius: 2,
   },
 });

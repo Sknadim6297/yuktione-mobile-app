@@ -8,6 +8,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { hapticWarning } from '@/services/feedback/haptics';
 import { motion } from '@/theme';
 
 export type ShakeViewProps = {
@@ -29,6 +30,7 @@ export function ShakeView({ children, trigger, style }: ShakeViewProps) {
     if (!trigger || reduceMotion) {
       return;
     }
+    void hapticWarning();
     translateX.value = withSequence(
       withTiming(-6, { duration: motion.duration.instant }),
       withTiming(6, { duration: motion.duration.instant }),

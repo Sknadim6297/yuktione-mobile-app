@@ -24,7 +24,7 @@ import {
   shiftMonthKey,
 } from '@/services/api';
 import { openWebsitePath } from '@/services/website/openWebsite';
-import { colors, radius, shadows, spacing, typography } from '@/theme';
+import { brand, customerFonts, spacing } from '@/theme';
 
 const AVAILABILITY_HREF = '/explore/availability' as Href;
 
@@ -184,7 +184,7 @@ export function AvailabilityExplorerScreen() {
               <Ionicons
                 name="chevron-back"
                 size={22}
-                color={colors.brand.eucalyptus}
+                color={brand.plum}
               />
             </Pressable>
             <Text style={styles.monthLabel}>{formatMonthLabel(month)}</Text>
@@ -201,7 +201,7 @@ export function AvailabilityExplorerScreen() {
               <Ionicons
                 name="chevron-forward"
                 size={22}
-                color={colors.brand.eucalyptus}
+                color={brand.plum}
               />
             </Pressable>
           </View>
@@ -396,25 +396,28 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xxxl,
   },
   card: {
-    backgroundColor: colors.background.surface,
-    borderRadius: radius.xl,
-    padding: spacing.xl,
-    gap: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border.subtle,
-    ...shadows.sm,
+    backgroundColor: brand.white,
+    borderRadius: 14,
+    padding: 16,
+    gap: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: brand.divider,
   },
   sectionTitle: {
-    ...typography.h3,
-    color: colors.text.primary,
+    fontFamily: customerFonts.semibold,
+    fontSize: 17,
+    color: brand.ink,
   },
   hint: {
-    ...typography.caption,
-    color: colors.text.secondary,
+    fontFamily: customerFonts.regular,
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: brand.grey,
   },
   meta: {
-    ...typography.bodyStrong,
-    color: colors.brand.eucalyptus,
+    fontFamily: customerFonts.semibold,
+    fontSize: 14,
+    color: brand.plum,
   },
   monthRow: {
     flexDirection: 'row',
@@ -423,76 +426,83 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   monthNav: {
-    width: 44,
-    height: 44,
+    width: 40,
+    height: 40,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.full,
-    backgroundColor: colors.brand.eucalyptusSoft,
+    borderRadius: 12,
+    backgroundColor: brand.plumSoft,
   },
   monthLabel: {
-    ...typography.bodyStrong,
-    color: colors.text.primary,
+    fontFamily: customerFonts.semibold,
+    fontSize: 15,
+    color: brand.ink,
   },
   dateGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.sm,
+    gap: 8,
   },
   dateChip: {
     minWidth: 52,
     minHeight: 52,
-    borderRadius: radius.md,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: colors.border.subtle,
+    borderColor: brand.divider,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.sm,
-    backgroundColor: colors.background.canvas,
+    paddingHorizontal: 8,
+    backgroundColor: brand.pearl,
   },
   dateChipSelected: {
-    backgroundColor: colors.brand.eucalyptus,
-    borderColor: colors.brand.eucalyptus,
+    backgroundColor: brand.plumSoft,
+    borderColor: brand.plum,
   },
   dateChipText: {
-    ...typography.bodyStrong,
-    color: colors.text.primary,
+    fontFamily: customerFonts.semibold,
+    fontSize: 14,
+    color: brand.ink,
   },
   dateChipSub: {
-    ...typography.caption,
-    color: colors.text.muted,
+    fontFamily: customerFonts.regular,
+    fontSize: 11,
+    color: brand.grey,
   },
   dateChipTextSelected: {
-    color: colors.text.inverse,
+    color: brand.plum,
   },
   slotRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     minHeight: 48,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.background.canvas,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    backgroundColor: brand.pearl,
   },
   slotTime: {
-    ...typography.bodyStrong,
-    color: colors.text.primary,
+    fontFamily: customerFonts.semibold,
+    fontSize: 14,
+    color: brand.ink,
   },
   slotDuration: {
-    ...typography.caption,
-    color: colors.text.secondary,
+    fontFamily: customerFonts.regular,
+    fontSize: 12.5,
+    color: brand.grey,
   },
   skeletonBlock: {
-    gap: spacing.sm,
+    gap: 8,
   },
   errorBlock: {
-    gap: spacing.md,
+    gap: 12,
   },
   errorText: {
-    ...typography.body,
-    color: colors.status.error,
+    fontFamily: customerFonts.regular,
+    fontSize: 14,
+    lineHeight: 20,
+    color: '#C4314B',
   },
   webActions: {
-    gap: spacing.sm,
+    gap: 8,
   },
 });

@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius, spacing, typography } from '@/theme';
+import { hapticSelection } from '@/services/feedback/haptics';
+import { brand, customerFonts } from '@/theme';
 
 export type Option<T extends string = string> = {
   label: string;
@@ -33,7 +34,10 @@ export function OptionChips<T extends string = string>({
               key={option.value}
               accessibilityRole="button"
               accessibilityState={{ selected }}
-              onPress={() => onChange(option.value)}
+              onPress={() => {
+                if (!selected) void hapticSelection();
+                onChange(option.value);
+              }}
               style={({ pressed }) => [
                 styles.chip,
                 selected && styles.chipSelected,
@@ -54,42 +58,46 @@ export function OptionChips<T extends string = string>({
 
 const styles = StyleSheet.create({
   wrap: {
-    gap: spacing.sm,
+    gap: 8,
   },
   label: {
-    ...typography.label,
-    color: colors.text.primary,
+    fontFamily: customerFonts.semibold,
+    fontSize: 13,
+    color: brand.ink,
   },
   row: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.sm,
+    gap: 8,
   },
   chip: {
-    borderRadius: radius.full,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: colors.border.subtle,
-    backgroundColor: colors.background.surface,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
+    borderColor: brand.divider,
+    backgroundColor: brand.white,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    minHeight: 40,
+    justifyContent: 'center',
   },
   chipSelected: {
-    backgroundColor: colors.brand.eucalyptus,
-    borderColor: colors.brand.eucalyptus,
+    backgroundColor: brand.plumSoft,
+    borderColor: brand.plum,
   },
   pressed: {
     opacity: 0.85,
   },
   chipText: {
-    ...typography.caption,
-    color: colors.text.primary,
-    fontWeight: '600',
+    fontFamily: customerFonts.semibold,
+    fontSize: 13,
+    color: brand.ink,
   },
   chipTextSelected: {
-    color: colors.text.inverse,
+    color: brand.plum,
   },
   error: {
-    ...typography.caption,
-    color: colors.status.error,
+    fontFamily: customerFonts.regular,
+    fontSize: 12.5,
+    color: '#C4314B',
   },
 });

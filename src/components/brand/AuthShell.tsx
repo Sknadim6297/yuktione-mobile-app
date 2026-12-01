@@ -36,12 +36,8 @@ function useKeyboardVisible(): boolean {
 }
 
 /**
- * Website auth layout (register.blade.php, mobile breakpoint): register-hero photo band under
- * the plum overlay, then a white card that overlaps the band by 2rem.
- *
- * The page always scrolls, but it is at least one screen tall: the band absorbs spare height,
- * so short forms look pinned to the screen while long forms and open keyboards still scroll.
- * The band is sized by its own copy, so the headline can never slide under the card.
+ * Website auth layout: photo band under a plum wash, then a quiet white card.
+ * Short forms stay pinned; long forms and open keyboards still scroll.
  */
 export function AuthShell({
   headline,
@@ -82,7 +78,11 @@ export function AuthShell({
       >
         <BrandBackground
           variant="photo"
-          style={[styles.band, hasCopy ? styles.bandGrow : styles.bandSlim, { paddingTop: Math.max(insets.top, 12) + 6 }]}
+          style={[
+            styles.band,
+            hasCopy ? styles.bandGrow : styles.bandSlim,
+            { paddingTop: Math.max(insets.top, 12) + 4 },
+          ]}
         >
           {onBack ? (
             <Pressable
@@ -126,7 +126,7 @@ export function AuthShell({
 
         <View style={[styles.card, compact && styles.cardCompact, { width: cardWidth }]}>
           <View style={[styles.logo, compact && styles.logoCompact]}>
-            <BrandLogo width={compact ? 124 : 150} />
+            <BrandLogo width={compact ? 124 : 148} />
           </View>
           {badge && !compact ? <Text style={styles.badge}>{badge}</Text> : null}
           <Text style={[styles.title, compact && styles.titleCompact]} accessibilityRole="header">
@@ -150,18 +150,18 @@ const styles = StyleSheet.create({
   band: {
     width: '100%',
     minHeight: 80,
-    paddingHorizontal: 22,
-    paddingBottom: 52,
-    gap: 14,
+    paddingHorizontal: 20,
+    paddingBottom: 48,
+    gap: 12,
     justifyContent: 'space-between',
   },
-  bandGrow: { flexGrow: 1, minHeight: 110 },
-  bandSlim: { minHeight: 0, paddingBottom: 48, gap: 0 },
+  bandGrow: { flexGrow: 1, minHeight: 108 },
+  bandSlim: { minHeight: 0, paddingBottom: 44, gap: 0 },
   back: {
     width: 40,
     height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.22)',
+    borderRadius: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -169,69 +169,70 @@ const styles = StyleSheet.create({
   copy: { gap: 12 },
   headline: {
     fontFamily: customerFonts.bold,
-    fontSize: 25,
-    lineHeight: 31,
-    letterSpacing: -0.7,
+    fontSize: 24,
+    lineHeight: 30,
+    letterSpacing: -0.6,
     color: brand.white,
     maxWidth: 360,
   },
-  headlineCompact: { fontSize: 21, lineHeight: 26 },
+  headlineCompact: { fontSize: 20, lineHeight: 26 },
   headlineAccent: {
     color: brand.white,
     textDecorationLine: 'underline',
     textDecorationColor: brand.underline,
     textDecorationStyle: 'solid',
   },
-  points: { gap: 9 },
+  points: { gap: 8 },
   point: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   pointIcon: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: 'rgba(255, 255, 255, 0.22)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.16)',
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pointText: { fontFamily: customerFonts.semibold, fontSize: 13.5, color: brand.white },
+  pointText: { fontFamily: customerFonts.medium, fontSize: 13.5, color: brand.white },
   card: {
-    marginTop: -32,
+    marginTop: -28,
     backgroundColor: brand.white,
-    borderRadius: 22,
+    borderRadius: 20,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: brand.divider,
     paddingHorizontal: 20,
-    paddingTop: 22,
-    paddingBottom: 22,
+    paddingTop: 20,
+    paddingBottom: 20,
     shadowColor: '#1E1428',
-    shadowOffset: { width: 0, height: 16 },
-    shadowOpacity: 0.14,
-    shadowRadius: 40,
-    elevation: 8,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.06,
+    shadowRadius: 16,
+    elevation: Platform.OS === 'android' ? 2 : 0,
   },
-  cardCompact: { paddingTop: 16, paddingBottom: 18 },
-  logo: { alignItems: 'center', marginBottom: 6 },
-  logoCompact: { marginBottom: 2 },
+  cardCompact: { paddingTop: 16, paddingBottom: 16 },
+  logo: { alignItems: 'center', marginBottom: 8 },
+  logoCompact: { marginBottom: 4 },
   badge: {
     alignSelf: 'center',
-    fontFamily: customerFonts.bold,
-    fontSize: 11,
-    letterSpacing: 1.4,
+    fontFamily: customerFonts.semibold,
+    fontSize: 12,
+    letterSpacing: 0.1,
     color: brand.plum,
     backgroundColor: brand.plumSoft,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
     overflow: 'hidden',
     marginBottom: 8,
   },
   title: {
     textAlign: 'center',
     fontFamily: customerFonts.bold,
-    fontSize: 24,
-    letterSpacing: -0.7,
+    fontSize: 22,
+    lineHeight: 28,
+    letterSpacing: -0.5,
     color: brand.ink,
   },
-  titleCompact: { fontSize: 21 },
+  titleCompact: { fontSize: 20, lineHeight: 26 },
   lead: {
     textAlign: 'center',
     marginTop: 6,
@@ -240,7 +241,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: brand.grey,
   },
-  body: { marginTop: 18, gap: 14 },
+  body: { marginTop: 16, gap: 12 },
   bodyCompact: { marginTop: 12, gap: 12 },
   footer: { marginTop: 16, alignItems: 'center', minHeight: 12 },
 });

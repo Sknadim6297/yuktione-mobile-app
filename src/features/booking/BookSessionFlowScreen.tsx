@@ -40,7 +40,7 @@ import {
 } from '@/services/api/booking';
 import type { ApiSessionRate } from '@/services/api/catalog';
 import { openOriginPath } from '@/services/website/openWebsite';
-import { brand, customer, customerFonts, shadows } from '@/theme';
+import { brand, customer, customerFonts } from '@/theme';
 
 const MAX_FRAME = 720;
 
@@ -493,13 +493,12 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingHorizontal: 16,
     backgroundColor: brand.white,
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: brand.divider,
-    ...shadows.md,
   },
   footerRow: { width: '100%', maxWidth: MAX_FRAME - 32, flexDirection: 'row', alignItems: 'center', gap: 12 },
   footerPrice: { gap: 1, flexShrink: 0 },
   footerLabel: { fontFamily: customerFonts.regular, fontSize: 12, color: brand.grey, textTransform: 'capitalize' },
-  footerAmount: { fontFamily: customerFonts.bold, fontSize: 18, color: brand.ink },
+  footerAmount: { fontFamily: customerFonts.semibold, fontSize: 18, color: brand.ink },
   footerSuffix: { fontFamily: customerFonts.regular, fontSize: 12, color: brand.grey },
 });

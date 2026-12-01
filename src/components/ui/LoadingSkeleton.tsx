@@ -9,7 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { colors, radius, spacing } from '@/theme';
+import { brand, motion } from '@/theme';
 
 export type LoadingSkeletonProps = {
   width?: number | `${number}%`;
@@ -22,7 +22,7 @@ export type LoadingSkeletonProps = {
 export function LoadingSkeleton({
   width = '100%',
   height = 16,
-  borderRadius = radius.md,
+  borderRadius = 10,
   style,
 }: LoadingSkeletonProps) {
   const reduceMotion = useReducedMotion();
@@ -35,7 +35,7 @@ export function LoadingSkeleton({
     }
     opacity.value = withRepeat(
       withTiming(1, {
-        duration: 900,
+        duration: motion.duration.slow * 2.5,
         easing: Easing.inOut(Easing.quad),
       }),
       -1,
@@ -51,12 +51,7 @@ export function LoadingSkeleton({
     <Animated.View
       accessibilityRole="progressbar"
       accessibilityLabel="Loading"
-      style={[
-        styles.base,
-        { width, height, borderRadius },
-        style,
-        animatedStyle,
-      ]}
+      style={[styles.base, { width, height, borderRadius }, style, animatedStyle]}
     />
   );
 }
@@ -83,10 +78,10 @@ export function SkeletonBlock({ lines = 3, style }: SkeletonBlockProps) {
 
 const styles = StyleSheet.create({
   base: {
-    backgroundColor: colors.background.muted,
+    backgroundColor: brand.plumSoftDeep,
   },
   block: {
-    gap: spacing.sm,
+    gap: 8,
     width: '100%',
   },
 });

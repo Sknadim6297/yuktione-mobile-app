@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius, shadows, spacing, typography } from '@/theme';
+import { hapticSelection } from '@/services/feedback/haptics';
+import { brand, customerFonts } from '@/theme';
 
 export type DashboardTileProps = {
   icon: keyof typeof Ionicons.glyphMap;
@@ -22,7 +23,11 @@ export function DashboardTile({
     <Pressable
       accessibilityRole="button"
       disabled={disabled}
-      onPress={onPress}
+      onPress={() => {
+        if (disabled || !onPress) return;
+        void hapticSelection();
+        onPress();
+      }}
       style={({ pressed }) => [
         styles.tile,
         disabled && styles.disabled,
@@ -30,7 +35,7 @@ export function DashboardTile({
       ]}
     >
       <View style={styles.iconWrap}>
-        <Ionicons name={icon} size={22} color={colors.brand.eucalyptus} />
+        <Ionicons name={icon} size={22} color={brand.plum} />
       </View>
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.subtitle}>{subtitle}</Text>
@@ -42,33 +47,38 @@ const styles = StyleSheet.create({
   tile: {
     flexBasis: '47%',
     flexGrow: 1,
-    backgroundColor: colors.background.surface,
-    borderRadius: radius.xl,
-    padding: spacing.lg,
-    gap: spacing.sm,
-    ...shadows.sm,
+    backgroundColor: brand.white,
+    borderRadius: 14,
+    padding: 16,
+    gap: 6,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: brand.divider,
   },
   disabled: {
-    opacity: 0.92,
+    opacity: 0.96,
   },
   pressed: {
     opacity: 0.85,
+    backgroundColor: brand.plumSoft,
   },
   iconWrap: {
     width: 40,
     height: 40,
-    borderRadius: radius.md,
-    backgroundColor: colors.brand.eucalyptusSoft,
+    borderRadius: 12,
+    backgroundColor: brand.plumSoft,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.xs,
+    marginBottom: 4,
   },
   title: {
-    ...typography.bodyStrong,
-    color: colors.text.primary,
+    fontFamily: customerFonts.semibold,
+    fontSize: 14,
+    color: brand.ink,
   },
   subtitle: {
-    ...typography.caption,
-    color: colors.text.secondary,
+    fontFamily: customerFonts.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    color: brand.grey,
   },
 });

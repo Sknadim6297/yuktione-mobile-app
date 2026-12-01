@@ -72,9 +72,9 @@ export default function ProfessionalLoginScreen() {
       headline="Welcome back to your"
       accent="practice."
       points={['Manage sessions & clients', 'Track your schedule']}
-      badge="PROFESSIONAL"
-      title="Professional login"
-      lead="Sign in to continue"
+      badge="Professional"
+      title="Professional sign in"
+      lead="Sign in to continue to your practice"
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/professional/join'))}
       footer={
         <>
@@ -120,6 +120,6 @@ export default function ProfessionalLoginScreen() {
 
 const styles = StyleSheet.create({
   linkWrap: { paddingVertical: 8 },
-  link: { fontFamily: customerFonts.bold, fontSize: 14, color: brand.plum },
+  link: { fontFamily: customerFonts.semibold, fontSize: 14, color: brand.plum },
   linkMuted: { fontFamily: customerFonts.regular, fontSize: 12.5, color: brand.grey, marginTop: 4 },
 });

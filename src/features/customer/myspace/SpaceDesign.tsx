@@ -4,11 +4,12 @@ import { memo, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { BrandGradient, BrandLogo } from '@/components/brand';
+import { BrandGradient, BrandLogo, SignaturePhrase } from '@/components/brand';
 import { Skeleton } from '@/features/customer/home/media';
 import { Avatar } from '@/features/customer/myspace/parts';
 import { IconButton } from '@/features/customer/ui';
-import { brand, customer, customerFonts, shadows } from '@/theme';
+import { hapticSelection } from '@/services/feedback/haptics';
+import { brand, customer, customerFonts } from '@/theme';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -67,11 +68,9 @@ export function NotificationBell({ unread }: { unread: number }) {
 export function SpaceTitle({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <View style={styles.titleBlock}>
-      <Text style={styles.title} accessibilityRole="header">
-        {title}
-      </Text>
+      <SignaturePhrase style={styles.title}>{title}</SignaturePhrase>
       {subtitle ? (
-        <Text style={styles.subtitle} numberOfLines={1}>
+        <Text style={styles.subtitle} numberOfLines={2}>
           {subtitle}
         </Text>
       ) : null}
@@ -147,13 +146,13 @@ export function ProfileCard({
         )}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Edit Profile"
+          accessibilityLabel="Edit profile"
           onPress={onEdit}
           hitSlop={6}
           style={({ pressed }) => [styles.editButton, pressed && styles.editPressed]}
         >
           <Ionicons name="create-outline" size={15} color={brand.plum} />
-          <Text style={styles.editText}>Edit Profile</Text>
+          <Text style={styles.editText}>Edit profile</Text>
         </Pressable>
       </View>
     </View>
@@ -279,7 +278,10 @@ export const MenuItem = memo(function MenuItem({
       accessibilityRole="button"
       accessibilityLabel={external ? `${title}, opens website` : title}
       accessibilityHint={subtitle}
-      onPress={onPress}
+      onPress={() => {
+        void hapticSelection();
+        onPress();
+      }}
       style={({ pressed }) => [styles.menuRow, !first && styles.menuDivider, pressed && styles.menuPressed]}
     >
       <View style={styles.menuIcon}>
@@ -335,13 +337,7 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
 
   titleBlock: { gap: 4 },
-  title: {
-    fontFamily: customerFonts.bold,
-    fontSize: 30,
-    lineHeight: 36,
-    letterSpacing: -0.8,
-    color: brand.ink,
-  },
+  title: { fontSize: 28, lineHeight: 34 },
   subtitle: { fontFamily: customerFonts.regular, fontSize: 14, lineHeight: 20, color: customer.body },
 
   profileCard: {
@@ -349,15 +345,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 16,
     padding: 16,
-    borderRadius: 24,
-    backgroundColor: 'rgba(255,255,255,0.94)',
-    borderWidth: 1,
-    borderColor: brand.white,
-    ...shadows.md,
-    shadowColor: brand.plum,
-    shadowOpacity: 0.1,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.96)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: brand.divider,
   },
-  photoRing: { padding: 4, backgroundColor: brand.white, ...shadows.sm },
+  photoRing: {
+    padding: 3,
+    backgroundColor: brand.white,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: brand.divider,
+  },
   guestPhoto: { backgroundColor: brand.plumSoft, alignItems: 'center', justifyContent: 'center' },
   profileText: { flex: 1, minWidth: 0, gap: 3 },
   profileName: { fontFamily: customerFonts.bold, fontSize: 20, lineHeight: 25, letterSpacing: -0.3, color: brand.ink },
@@ -372,29 +371,29 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    minHeight: 38,
-    paddingHorizontal: 16,
-    borderRadius: 999,
-    borderWidth: 1.5,
-    borderColor: brand.plum,
-    backgroundColor: brand.white,
+    minHeight: 40,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: brand.plumSoftDeep,
+    backgroundColor: brand.plumSoft,
   },
-  editPressed: { backgroundColor: brand.plumSoft },
-  editText: { fontFamily: customerFonts.bold, fontSize: 13.5, color: brand.plum },
+  editPressed: { opacity: 0.85 },
+  editText: { fontFamily: customerFonts.semibold, fontSize: 13.5, color: brand.plum },
   profileCardStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 12 },
   guestButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
   guestButtonsStacked: { flexDirection: 'column', alignItems: 'stretch' },
   guestSecondary: { marginTop: 0, alignSelf: 'auto', justifyContent: 'center' },
   signIn: {
-    minHeight: 38,
-    paddingHorizontal: 20,
-    borderRadius: 999,
+    minHeight: 40,
+    paddingHorizontal: 18,
+    borderRadius: 12,
     backgroundColor: brand.plum,
     alignItems: 'center',
     justifyContent: 'center',
   },
   signInPressed: { backgroundColor: brand.plumDark },
-  signInText: { fontFamily: customerFonts.bold, fontSize: 13.5, color: brand.white },
+  signInText: { fontFamily: customerFonts.semibold, fontSize: 13.5, color: brand.white },
 
   statRow: { flexDirection: 'row', gap: 10 },
   stat: {
@@ -404,71 +403,66 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingVertical: 14,
     paddingHorizontal: 6,
-    borderRadius: 18,
+    borderRadius: 14,
     backgroundColor: brand.white,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: brand.divider,
-    ...shadows.sm,
   },
   statPressed: { backgroundColor: brand.plumSoft },
-  statValue: { fontFamily: customerFonts.bold, fontSize: 20, lineHeight: 25, color: brand.ink },
+  statValue: { fontFamily: customerFonts.semibold, fontSize: 20, lineHeight: 25, color: brand.ink },
   statSkeleton: { width: 30, height: 22, borderRadius: 6, marginVertical: 1.5 },
   statLabel: { fontFamily: customerFonts.medium, fontSize: 12.5, color: customer.body },
 
   menuWrap: { gap: 8 },
   menuLabel: {
-    fontFamily: customerFonts.bold,
-    fontSize: 12,
-    letterSpacing: 1,
-    textTransform: 'uppercase',
+    fontFamily: customerFonts.semibold,
+    fontSize: 13,
     color: brand.grey,
     paddingHorizontal: 4,
   },
   menuCard: {
-    borderRadius: 20,
+    borderRadius: 16,
     backgroundColor: brand.white,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: brand.divider,
     overflow: 'hidden',
-    ...shadows.sm,
   },
   menuRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    minHeight: 62,
+    minHeight: 60,
     paddingVertical: 10,
     paddingHorizontal: 16,
     backgroundColor: brand.white,
   },
-  menuDivider: { borderTopWidth: 1, borderTopColor: brand.divider },
+  menuDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: brand.divider },
   menuPressed: { backgroundColor: brand.plumSoft },
   menuIcon: { width: 28, alignItems: 'center' },
   menuText: { flex: 1, minWidth: 0, gap: 1 },
-  menuTitle: { fontFamily: customerFonts.bold, fontSize: 15.5, color: brand.ink },
+  menuTitle: { fontFamily: customerFonts.semibold, fontSize: 15, color: brand.ink },
   menuSubtitle: { fontFamily: customerFonts.regular, fontSize: 12.5, lineHeight: 17, color: customer.body },
 
   logout: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    minHeight: 58,
+    minHeight: 56,
     paddingHorizontal: 16,
-    borderRadius: 20,
+    borderRadius: 16,
     backgroundColor: brand.white,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: brand.divider,
-    ...shadows.sm,
   },
-  logoutText: { flex: 1, fontFamily: customerFonts.bold, fontSize: 16, color: customer.danger },
+  logoutText: { flex: 1, fontFamily: customerFonts.semibold, fontSize: 15, color: customer.danger },
 
   notice: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     padding: 12,
-    borderRadius: 14,
-    borderWidth: 1,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: '#F3D6AE',
     backgroundColor: '#FFF6EA',
   },

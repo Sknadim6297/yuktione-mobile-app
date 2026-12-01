@@ -141,9 +141,9 @@ export function OtpVerificationScreen() {
   if (!context) {
     return (
       <AuthShell
-        badge="VERIFICATION"
+        badge="Verification"
         title="Verification expired"
-        lead="Your sign-up session is no longer active. Start again to get a fresh code."
+        lead="Your sign-up session is no longer active. Start again to get a fresh code"
         onBack={() => router.replace('/auth')}
       >
         <PrimaryButton label="Start sign-up again" onPress={() => router.replace('/auth/sign-up')} />
@@ -153,12 +153,12 @@ export function OtpVerificationScreen() {
 
   return (
     <AuthShell
-      badge="VERIFY EMAIL"
-      title="Enter 6-digit code"
+      badge="Verify email"
+      title="Enter your code"
       lead={
         context.devOtp
-          ? 'This local server is not sending email. Use this test code:'
-          : "We've emailed a verification code to"
+          ? 'This local server is not sending email. Use this test code'
+          : 'We emailed a 6-digit verification code to'
       }
       onBack={handleBack}
       footer={
@@ -217,7 +217,7 @@ export function OtpVerificationScreen() {
       {notice ? <AuthNotice tone={notice.tone} message={notice.message} /> : null}
 
       <PrimaryButton
-        label={verifying ? 'Verifying…' : 'Verify & continue'}
+        label={verifying ? 'Verifying…' : 'Verify and continue'}
         loading={verifying}
         disabled={code.length !== 6 || verifying}
         onPress={() => {

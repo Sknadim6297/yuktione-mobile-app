@@ -20,7 +20,7 @@ type FormInputProps = Omit<TextInputProps, 'style'> & {
   password?: boolean;
 };
 
-/** Website form field: label, silver border, plum focus ring (auth-theme.css). */
+/** Quiet auth field: label, hairline border, plum focus. */
 export function FormInput({
   label,
   icon,
@@ -69,10 +69,11 @@ export function FormInput({
             accessibilityLabel={visible ? 'Hide password' : 'Show password'}
             onPress={() => setVisible((value) => !value)}
             hitSlop={10}
+            style={styles.eye}
           >
             <Ionicons
               name={visible ? 'eye-off-outline' : 'eye-outline'}
-              size={19}
+              size={18}
               color={brand.grey}
             />
           </Pressable>
@@ -91,10 +92,10 @@ export function FormInput({
 
 const styles = StyleSheet.create({
   wrap: { gap: 6 },
-  label: { fontFamily: customerFonts.semibold, fontSize: 13.5, color: brand.ink },
+  label: { fontFamily: customerFonts.semibold, fontSize: 13, color: brand.ink },
   field: {
-    minHeight: 52,
-    borderRadius: 14,
+    minHeight: 48,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: brand.silver,
     backgroundColor: brand.white,
@@ -103,15 +104,17 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 14,
   },
-  fieldFocused: { borderColor: brand.plum, borderWidth: 1.5, backgroundColor: '#FFFDFE' },
+  fieldFocused: { borderColor: brand.plum, backgroundColor: '#FFFDFE' },
   fieldError: { borderColor: '#C4314B' },
   input: {
     flex: 1,
+    minWidth: 0,
     fontFamily: customerFonts.regular,
     fontSize: 15,
     color: brand.ink,
     paddingVertical: 12,
   },
+  eye: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', marginRight: -8 },
   error: { fontFamily: customerFonts.medium, fontSize: 12.5, color: '#C4314B' },
   hint: { fontFamily: customerFonts.regular, fontSize: 12.5, color: brand.grey },
 });

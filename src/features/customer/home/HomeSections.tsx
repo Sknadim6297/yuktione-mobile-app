@@ -60,7 +60,7 @@ export function HomeSection({
             hitSlop={10}
             style={({ pressed }) => [styles.seeAll, pressed && styles.pressedText]}
           >
-            <Text style={styles.seeAllText}>See All</Text>
+            <Text style={styles.seeAllText}>See all</Text>
           </Pressable>
         ) : null}
       </View>
@@ -106,7 +106,7 @@ export function HomeSearchBar({
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         onSubmitEditing={onSubmit}
-        placeholder="Search tools, experts, categories..."
+        placeholder="Search"
         placeholderTextColor={customer.muted}
         returnKeyType="search"
         autoCorrect={false}
@@ -688,15 +688,57 @@ export function toolColumns(contentWidth: number): number {
 }
 
 export function ToolGrid({ tools, contentWidth }: { tools: ApiTool[]; contentWidth: number }) {
+  const [lead, ...rest] = tools;
   const columns = toolColumns(contentWidth);
   const gap = 12;
   const cardWidth = Math.floor((contentWidth - gap * (columns - 1)) / columns);
   return (
-    <View style={[styles.grid, { gap }]}>
-      {tools.map((tool) => (
-        <ToolTile key={tool.slug} tool={tool} width={cardWidth} />
-      ))}
+    <View style={{ gap }}>
+      {lead ? <LeadTool tool={lead} /> : null}
+      {rest.length > 0 ? (
+        <View style={[styles.grid, { gap }]}>
+          {rest.map((tool) => (
+            <ToolTile key={tool.slug} tool={tool} width={cardWidth} />
+          ))}
+        </View>
+      ) : null}
     </View>
+  );
+}
+
+function LeadTool({ tool }: { tool: ApiTool }) {
+  const description = tool.card_description ?? tool.catalogue_description ?? tool.description;
+  const visual = toolVisual(tool);
+  return (
+    <PressCard
+      onPress={() => openLiveTool(tool)}
+      label={tool.name}
+      hint="Opens this tool"
+      style={styles.leadTool}
+    >
+      <RemoteImage
+        uri={resolveImageUrl(tool.image_url)}
+        resizeMode="contain"
+        background={visual.tint}
+        fallback={
+          <View style={styles.centerFill}>
+            <Ionicons name={visual.icon} size={28} color={brand.plum} />
+          </View>
+        }
+        style={styles.leadArt}
+      />
+      <View style={styles.flex}>
+        <Text style={styles.leadTitle} numberOfLines={2}>
+          {tool.name}
+        </Text>
+        {description ? (
+          <Text style={styles.leadBody} numberOfLines={2}>
+            {description}
+          </Text>
+        ) : null}
+      </View>
+      <Ionicons name="arrow-forward" size={16} color={brand.plum} />
+    </PressCard>
   );
 }
 
@@ -818,7 +860,7 @@ export const EventCard = memo(function EventCard({
           <View style={styles.dateBadge}>
             <Text style={styles.dateDay}>{date.getDate()}</Text>
             <Text style={styles.dateMonth}>
-              {date.toLocaleDateString('en-IN', { month: 'short' }).toUpperCase()}
+              {date.toLocaleDateString('en-IN', { month: 'short' })}
             </Text>
             <Text style={styles.dateYear}>{date.getFullYear()}</Text>
           </View>
@@ -906,16 +948,15 @@ const styles = StyleSheet.create({
   noticeAction: { fontFamily: customerFonts.bold, fontSize: 14, color: brand.plum },
 
   search: {
-    minHeight: 50,
-    borderRadius: 16,
-    borderWidth: 1.5,
+    minHeight: 48,
+    borderRadius: 12,
+    borderWidth: 1,
     borderColor: customer.line,
     backgroundColor: customer.white,
     paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    ...shadows.sm,
   },
   searchFocused: { borderColor: brand.plum },
   searchInput: {
@@ -930,10 +971,9 @@ const styles = StyleSheet.create({
   results: { gap: 16 },
   resultGroup: { gap: 8 },
   resultGroupTitle: {
-    fontFamily: customerFonts.bold,
-    fontSize: 12,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
+    fontFamily: customerFonts.semibold,
+    fontSize: 13,
+    letterSpacing: 0,
     color: customer.muted,
   },
   resultList: {
@@ -965,11 +1005,10 @@ const styles = StyleSheet.create({
   slideText: { flex: 1, justifyContent: 'center', paddingLeft: 18, paddingRight: 8, paddingVertical: 16, gap: 6 },
   slideTextWide: { paddingLeft: 28, gap: 8 },
   slideEyebrow: {
-    fontFamily: customerFonts.bold,
-    fontSize: 10.5,
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    color: brand.magenta,
+    fontFamily: customerFonts.semibold,
+    fontSize: 13,
+    letterSpacing: 0.1,
+    color: brand.plum,
   },
   slideEyebrowDark: { color: brand.underline },
   slideTitle: {
@@ -993,7 +1032,7 @@ const styles = StyleSheet.create({
     gap: 5,
     minHeight: 32,
     paddingHorizontal: 14,
-    borderRadius: 999,
+    borderRadius: 12,
     backgroundColor: brand.plum,
     maxWidth: '100%',
   },
@@ -1024,6 +1063,19 @@ const styles = StyleSheet.create({
   clusterFallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: brand.white },
 
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  leadTool: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: customer.line,
+    backgroundColor: customer.white,
+  },
+  leadArt: { width: 72, height: 72, borderRadius: 12 },
+  leadTitle: { fontFamily: customerFonts.bold, fontSize: 16, lineHeight: 21, color: customer.navy },
+  leadBody: { fontFamily: customerFonts.regular, fontSize: 13, lineHeight: 18, color: customer.muted, marginTop: 2 },
 
   categoryTile: { alignItems: 'center', gap: 6 },
   categoryFrame: { borderRadius: 18, padding: 5 },
@@ -1051,7 +1103,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: customer.line,
     backgroundColor: customer.white,
-    ...shadows.sm,
   },
   expertPhoto: { width: 52, height: 52, borderRadius: 26 },
   expertInitials: { fontFamily: customerFonts.bold, fontSize: 16, color: customer.navy },
@@ -1073,7 +1124,6 @@ const styles = StyleSheet.create({
     borderColor: customer.line,
     backgroundColor: customer.white,
     overflow: 'hidden',
-    ...shadows.sm,
   },
   eventImage: { alignSelf: 'stretch' },
   dateBadge: {
@@ -1086,7 +1136,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: brand.white,
     alignItems: 'center',
-    ...shadows.sm,
   },
   dateDay: { fontFamily: customerFonts.bold, fontSize: 17, lineHeight: 20, color: brand.plum },
   dateMonth: { fontFamily: customerFonts.bold, fontSize: 10, letterSpacing: 0.6, color: customer.navy },

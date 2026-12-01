@@ -254,33 +254,11 @@ export function runsInApp(tool: Pick<ApiTool, 'slug'>): boolean {
   return IN_APP_TOOL_SLUGS.has(tool.slug);
 }
 
-/** Soft brand washes per website tools-catalogue / hub category. */
-const CATEGORY_WASH: Record<string, readonly [string, string]> = {
-  'mental-wellness': ['#FCE8F1', '#FFF8FB'],
-  'career-counselling': ['#F2EAF8', '#FCF9FE'],
-  nutrition: ['#FAEFE8', '#FFFAF7'],
-  fitness: ['#F8EAF1', '#FFF8FB'],
-  astrology: ['#EFE6F6', '#FBF7FD'],
-  tarot: ['#EFE6F6', '#FBF7FD'],
-  'business-consulting': ['#F2EAF8', '#FCF9FE'],
-  'tax-matters': ['#F8F0E6', '#FFFBF6'],
-  investments: ['#F8F0E6', '#FFFBF6'],
-  // Legacy hub keys still used by Explore / experts.
-  'mental-health': ['#FCE8F1', '#FFF8FB'],
-  'astrology-tarot': ['#EFE6F6', '#FBF7FD'],
-  relationships: ['#FDE9EE', '#FFF8FA'],
-  'career-business': ['#F2EAF8', '#FCF9FE'],
-  'money-finance': ['#F8F0E6', '#FFFBF6'],
-  'health-wellness': ['#F8EAF1', '#FFF8FB'],
-  parenting: ['#FCEDEF', '#FFF9FA'],
-  lifestyle: ['#F8F3F1', '#FFFCFB'],
-  spirituality: ['#F3ECF8', '#FCFAFE'],
-  creativity: ['#FBEFF4', '#FFFAFC'],
-  'nutrition-fitness': ['#FAEFE8', '#FFFAF7'],
-};
+/** Soft plum/pearl wash for every catalogue card (no per-category accent colours). */
+const DEFAULT_CATEGORY_WASH = ['#F8EAF1', '#FFF8FB'] as const;
 
-export function categoryWash(tool: Pick<ApiTool, 'explore_category'>): readonly [string, string] {
-  return CATEGORY_WASH[tool.explore_category?.slug ?? ''] ?? ['#F8EAF1', '#FFF8FB'];
+export function categoryWash(_tool: Pick<ApiTool, 'explore_category'>): readonly [string, string] {
+  return DEFAULT_CATEGORY_WASH;
 }
 
 /** Filters survive leaving and re-entering the Tools tab, like the website's query string. */

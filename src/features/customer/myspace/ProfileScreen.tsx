@@ -19,7 +19,7 @@ import type { ApiUser } from '@/services/api/auth';
 import { pickProfileImageFromLibrary } from '@/features/customer/myspace/profileImagePicker';
 import { updateProfile, uploadProfileImage } from '@/services/api/profile';
 import { clearAuthToken } from '@/services/api/tokenStorage';
-import { brand, customerFonts, shadows } from '@/theme';
+import { brand, customerFonts } from '@/theme';
 
 type FieldKey = 'name' | 'email' | 'phone' | 'address' | 'city' | 'state' | 'zip_code' | 'notes';
 type Draft = Record<FieldKey, string>;
@@ -253,7 +253,7 @@ export function PersonalInfoScreen() {
     >
       <View style={styles.intro}>
         <Eyebrow label="Account" />
-        <Text style={styles.title} accessibilityRole="header">My Profile</Text>
+        <Text style={styles.title} accessibilityRole="header">My profile</Text>
         <Text style={styles.lead}>View and update your profile.</Text>
       </View>
 
@@ -390,32 +390,30 @@ const styles = StyleSheet.create({
   lead: { fontFamily: customerFonts.regular, fontSize: 14, lineHeight: 20, color: brand.grey },
 
   overview: {
-    borderRadius: 24,
+    borderRadius: 16,
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: brand.white,
-    padding: 18,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: brand.divider,
+    padding: 16,
     gap: 14,
-    ...shadows.md,
-    shadowColor: brand.plum,
-    shadowOpacity: 0.1,
   },
   overviewTop: { alignItems: 'center', gap: 4 },
   avatarRing: {
     position: 'relative',
-    padding: 4,
+    padding: 3,
     borderRadius: 56,
     backgroundColor: brand.white,
     marginBottom: 8,
     overflow: 'hidden',
-    ...shadows.sm,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: brand.divider,
   },
   emailRow: { flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%' },
   overviewName: { fontFamily: customerFonts.bold, fontSize: 21, lineHeight: 26, color: brand.ink, textAlign: 'center' },
   overviewEmail: { flexShrink: 1, fontFamily: customerFonts.regular, fontSize: 13.5, color: brand.grey },
   roleBadge: {
     marginTop: 4,
-    borderRadius: 999,
+    borderRadius: 8,
     paddingHorizontal: 9,
     paddingVertical: 2,
     backgroundColor: brand.plumSoft,
@@ -424,16 +422,16 @@ const styles = StyleSheet.create({
   completion: { gap: 7 },
   completionRow: { flexDirection: 'row', justifyContent: 'space-between' },
   completionLabel: { fontFamily: customerFonts.medium, fontSize: 13, color: brand.ink },
-  completionValue: { fontFamily: customerFonts.bold, fontSize: 13, color: brand.plum },
-  track: { height: 8, borderRadius: 8, backgroundColor: brand.plumSoftDeep, overflow: 'hidden' },
-  fill: { height: 8, borderRadius: 8, backgroundColor: brand.plum },
+  completionValue: { fontFamily: customerFonts.semibold, fontSize: 13, color: brand.plum },
+  track: { height: 8, borderRadius: 4, backgroundColor: brand.plumSoftDeep, overflow: 'hidden' },
+  fill: { height: 8, borderRadius: 4, backgroundColor: brand.plum },
   photoLink: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     minHeight: 44,
     paddingHorizontal: 12,
-    borderRadius: 14,
+    borderRadius: 12,
     backgroundColor: brand.white,
     borderWidth: 1,
     borderColor: brand.divider,
@@ -458,27 +456,26 @@ const styles = StyleSheet.create({
 
   group: {
     backgroundColor: brand.white,
-    borderRadius: 22,
-    borderWidth: 1,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: brand.divider,
     padding: 16,
     gap: 14,
-    ...shadows.sm,
   },
   groupHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   groupIcon: {
     width: 32,
     height: 32,
-    borderRadius: 11,
+    borderRadius: 10,
     backgroundColor: brand.plumSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  groupTitle: { fontFamily: customerFonts.bold, fontSize: 16.5, color: brand.ink },
+  groupTitle: { fontFamily: customerFonts.semibold, fontSize: 16, color: brand.ink },
   pair: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   pairItem: { flexGrow: 1, flexBasis: 140 },
 
-  banner: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1 },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth },
   bannerSuccess: { backgroundColor: '#E7F5EE', borderColor: '#BFE3CF' },
   bannerError: { backgroundColor: '#FDECEF', borderColor: '#F3C3CD' },
   bannerText: { flex: 1, fontFamily: customerFonts.semibold, fontSize: 13, lineHeight: 18 },

@@ -1,23 +1,23 @@
 import { brand } from './brand';
 
 /**
- * Palette for premium psychology tools (Mood/Journal historically used plum via
- * `customer.teal`). New tool screens should import this so teal/navy are accurate
- * without recoloring Home, Explore, or already-shipped Mood/Journal chrome.
+ * Shared palette for all native tools.
+ * Legacy keys (teal/mint/navy) stay for call-site compatibility; values follow
+ * YuktiOne plum / pearl / ink so Tools stay on-brand without wellness teal.
  */
 export const toolPalette = {
-  teal: brand.wellnessTeal,
-  tealDark: brand.wellnessTealDark,
-  mint: brand.wellnessTealSoft,
-  mintDeep: brand.wellnessTealSoftDeep,
-  navy: brand.wellnessNavy,
-  cream: brand.wellnessCream,
-  lavender: brand.wellnessLavender,
-  lavenderInk: brand.wellnessLavenderInk,
+  teal: brand.plum,
+  tealDark: brand.plumDark,
+  mint: brand.plumSoft,
+  mintDeep: brand.plumSoftDeep,
+  navy: brand.ink,
+  cream: brand.pearlDeep,
+  lavender: brand.lilacSoft,
+  lavenderInk: '#7A3E8E',
   white: brand.white,
-  body: '#3E4A52',
-  muted: '#6B7A82',
-  line: '#E2E8E6',
+  body: '#3E3E4A',
+  muted: brand.grey,
+  line: '#EDE3E8',
   danger: '#C4314B',
   shadow: brand.charcoal,
 } as const;

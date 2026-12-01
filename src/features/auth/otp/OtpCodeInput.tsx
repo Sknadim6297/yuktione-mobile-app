@@ -145,8 +145,8 @@ const styles = StyleSheet.create({
   wrap: { width: '100%', gap: 10, alignItems: 'center' },
   cellsRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: GAP },
   cell: {
-    borderRadius: 14,
-    borderWidth: 1.5,
+    borderRadius: 12,
+    borderWidth: 1,
     borderColor: brand.silver,
     backgroundColor: brand.white,
     alignItems: 'center',

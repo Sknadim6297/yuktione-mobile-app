@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BrandLogo } from '@/components/brand';
+import { BrandLogo, SignaturePhrase } from '@/components/brand';
 import { BRAND_ASSETS } from '@/constants/brandAssets';
 import { isApiConfigured } from '@/constants/config';
 import { FRONTEND_ONLY } from '@/constants/frontendOnly';
@@ -46,7 +46,7 @@ import { BottomNav, IconButton } from '@/features/customer/ui';
 import { selectTools, useToolsCatalogue } from '@/features/tools/toolsCatalogue';
 import { fetchExperts, fetchProgrammeEvents, type ApiExpert, type ApiTool } from '@/services/api/catalog';
 import { resolveImageUrl } from '@/services/media/imageUrl';
-import { brand, customer } from '@/theme';
+import { brand, customer, customerFonts } from '@/theme';
 
 const LIVE = !FRONTEND_ONLY && isApiConfigured();
 const MAX_FRAME = 760;
@@ -312,6 +312,9 @@ export function HomeScreen() {
         contentContainerStyle={styles.scroll}
       >
         <View style={[styles.content, { width: frame }]}>
+          {signedIn ? (
+            <SignaturePhrase style={styles.greeting}>{`Hello, ${name.trim().split(/\s+/)[0] ?? name.trim()}`}</SignaturePhrase>
+          ) : null}
           <HomeSearchBar
             value={query}
             onChangeText={setQuery}
@@ -335,7 +338,7 @@ export function HomeScreen() {
               {LIVE ? (
                 <>
                   {experts.isPending || categories.length > 0 || experts.isError ? (
-                    <HomeSection title="Explore by Category" onSeeAll={() => router.push('/(tabs)/explore')}>
+                    <HomeSection title="Explore by category" onSeeAll={() => router.push('/(tabs)/explore')}>
                       {experts.isPending ? (
                         <CategorySkeleton contentWidth={contentWidth} />
                       ) : experts.isError ? (
@@ -353,7 +356,7 @@ export function HomeScreen() {
                     </HomeSection>
       ) : null}
 
-                  <HomeSection title="Popular Tools" onSeeAll={() => router.push('/(tabs)/tools')}>
+                  <HomeSection title="Popular tools" onSeeAll={() => router.push('/(tabs)/tools')}>
                     {tools.isPending ? (
                       <ToolGridSkeleton contentWidth={contentWidth} />
                     ) : tools.isError ? (
@@ -369,7 +372,7 @@ export function HomeScreen() {
                     )}
                   </HomeSection>
 
-                  <HomeSection title="Meet Our Experts" onSeeAll={() => router.push('/(tabs)/experts')}>
+                  <HomeSection title="Meet our experts" onSeeAll={() => router.push('/(tabs)/experts')}>
                     {experts.isPending ? (
                       <RailSkeleton width={EXPERT_CARD_WIDTH} height={78} />
                     ) : experts.isError ? (
@@ -390,7 +393,7 @@ export function HomeScreen() {
                   </HomeSection>
 
                   {events.isPending || events.isError || (events.data?.length ?? 0) > 0 ? (
-                    <HomeSection title="Programme & Events" onSeeAll={() => router.push('/programmes')}>
+                    <HomeSection title="Programmes and events" onSeeAll={() => router.push('/programmes')}>
                       {events.isPending ? (
                         <RailSkeleton width={eventCardWidth(contentWidth)} height={136} />
                       ) : events.isError ? (
@@ -441,5 +444,12 @@ const styles = StyleSheet.create({
   profileButton: { borderRadius: 20 },
   pressed: { opacity: 0.75 },
   scroll: { alignItems: 'center', paddingBottom: 28 },
+  greeting: {
+    fontFamily: customerFonts.bold,
+    fontSize: 22,
+    lineHeight: 28,
+    color: customer.navy,
+    letterSpacing: -0.3,
+  },
   content: { paddingHorizontal: 16, paddingTop: 4, gap: 22 },
 });

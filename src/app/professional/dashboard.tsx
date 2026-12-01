@@ -14,6 +14,7 @@ import {
   logoutProfessional,
   type ApiProfessional,
 } from '@/services/api/professionalAuth';
+import { SignaturePhrase } from '@/components/brand';
 import { brand, customerFonts } from '@/theme';
 
 type SummaryCounts = Record<string, number>;
@@ -96,9 +97,9 @@ export default function ProfessionalDashboardScreen() {
 
         {!loading && !error && counts ? (
           <>
-            <Text style={styles.greeting}>
-              Hello, {professional?.name?.split(' ')[0] ?? 'Professional'}
-            </Text>
+            <SignaturePhrase style={styles.greeting}>
+              {`Hello, ${professional?.name?.split(' ')[0] ?? 'Professional'}`}
+            </SignaturePhrase>
             <Text style={styles.subcopy}>Live counts from your YuktiOne booking records.</Text>
 
             <View style={styles.grid}>
@@ -148,15 +149,12 @@ export default function ProfessionalDashboardScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: brand.pearl },
   content: { gap: 16, paddingBottom: 96 },
-  logout: { fontFamily: customerFonts.bold, fontSize: 13, color: brand.plum },
-  greeting: {
-    fontFamily: customerFonts.bold,
-    fontSize: 24,
-    color: brand.ink,
-  },
+  logout: { fontFamily: customerFonts.semibold, fontSize: 13, color: brand.plum },
+  greeting: { fontSize: 26, lineHeight: 32 },
   subcopy: {
     fontFamily: customerFonts.regular,
     fontSize: 14,
+    lineHeight: 20,
     color: brand.grey,
     marginTop: -8,
   },

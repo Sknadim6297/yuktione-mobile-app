@@ -17,7 +17,7 @@ export function SearchEntry() {
     >
       <Ionicons name="search-outline" size={20} color={customer.teal} />
       <Text style={styles.searchPlaceholder} numberOfLines={1}>
-        Search experts, tools and programmes
+        Search
       </Text>
     </Pressable>
   );
@@ -108,8 +108,8 @@ const styles = StyleSheet.create({
   pillTextDark: { color: customer.navy },
 
   search: {
-    minHeight: 52,
-    borderRadius: 16,
+    minHeight: 48,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: customer.line,
     backgroundColor: customer.white,

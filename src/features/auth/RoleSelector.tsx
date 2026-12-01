@@ -9,8 +9,9 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { PressableScale } from '@/components/motion';
+import { hapticSelection } from '@/services/feedback/haptics';
 import type { AuthRole } from '@/features/auth/types';
-import { colors, motion, radius, shadows, spacing, typography } from '@/theme';
+import { brand, customerFonts, motion } from '@/theme';
 
 type RoleSelectorProps = {
   value: AuthRole;
@@ -22,8 +23,8 @@ const OPTIONS: {
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
 }[] = [
-  { role: 'customer', label: "I'm a Customer", icon: 'person-outline' },
-  { role: 'professional', label: "I'm a Professional", icon: 'briefcase-outline' },
+  { role: 'customer', label: 'Customer', icon: 'person-outline' },
+  { role: 'professional', label: 'Professional', icon: 'briefcase-outline' },
 ];
 
 function RoleChip({
@@ -46,16 +47,8 @@ function RoleChip({
   }, [progress, selected]);
 
   const selectedStyle = useAnimatedStyle(() => ({
-    borderColor: interpolateColor(
-      progress.value,
-      [0, 1],
-      [colors.border.subtle, colors.brand.eucalyptus],
-    ),
-    backgroundColor: interpolateColor(
-      progress.value,
-      [0, 1],
-      [colors.background.surface, colors.brand.eucalyptusSoft],
-    ),
+    borderColor: interpolateColor(progress.value, [0, 1], [brand.silver, brand.plum]),
+    backgroundColor: interpolateColor(progress.value, [0, 1], [brand.white, brand.plumSoft]),
   }));
 
   return (
@@ -68,26 +61,10 @@ function RoleChip({
       style={styles.chipPress}
     >
       <Animated.View style={[styles.chip, selectedStyle]}>
-        <Ionicons
-          name={icon}
-          size={18}
-          color={selected ? colors.brand.eucalyptus : colors.text.secondary}
-        />
-        <Text
-          style={[styles.label, selected && styles.labelSelected]}
-          numberOfLines={2}
-          adjustsFontSizeToFit
-          minimumFontScale={0.85}
-        >
+        <Ionicons name={icon} size={18} color={selected ? brand.plum : brand.grey} />
+        <Text style={[styles.label, selected && styles.labelSelected]} numberOfLines={1}>
           {label}
         </Text>
-        {selected ? (
-          <View style={styles.check}>
-            <Ionicons name="checkmark" size={12} color={colors.text.inverse} />
-          </View>
-        ) : (
-          <View style={styles.checkSpacer} />
-        )}
       </Animated.View>
     </PressableScale>
   );
@@ -102,7 +79,10 @@ export function RoleSelector({ value, onChange }: RoleSelectorProps) {
           selected={option.role === value}
           label={option.label}
           icon={option.icon}
-          onPress={() => onChange(option.role)}
+          onPress={() => {
+            if (option.role !== value) void hapticSelection();
+            onChange(option.role);
+          }}
         />
       ))}
     </View>
@@ -110,46 +90,23 @@ export function RoleSelector({ value, onChange }: RoleSelectorProps) {
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  chipPress: {
-    flex: 1,
-  },
+  row: { flexDirection: 'row', gap: 8 },
+  chipPress: { flex: 1 },
   chip: {
     minHeight: 48,
-    borderRadius: radius.lg,
-    borderWidth: 1.5,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.sm,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
-    ...shadows.sm,
+    gap: 8,
   },
   label: {
-    ...typography.caption,
     flex: 1,
-    flexShrink: 1,
-    fontSize: 12,
-    lineHeight: 15,
-    color: colors.text.secondary,
-    fontWeight: '600',
+    fontFamily: customerFonts.semibold,
+    fontSize: 13,
+    color: brand.grey,
   },
-  labelSelected: {
-    color: colors.brand.eucalyptusDark,
-  },
-  check: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: colors.brand.eucalyptus,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  checkSpacer: {
-    width: 20,
-    height: 20,
-  },
+  labelSelected: { color: brand.plum },
 });

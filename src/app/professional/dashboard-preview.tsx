@@ -8,7 +8,7 @@ import { InfoBanner } from '@/components/common/InfoBanner';
 import { Screen } from '@/components/ui';
 import { BottomNav } from '@/features/professional/dashboard/BottomNav';
 import { DashboardTile } from '@/features/professional/dashboard/DashboardTile';
-import { colors, radius, shadows, spacing, typography } from '@/theme';
+import { brand, customerFonts } from '@/theme';
 
 /**
  * Explicitly labeled development preview.
@@ -25,13 +25,13 @@ export default function ProfessionalDashboardPreviewScreen() {
         <AppHeader title="Dashboard preview" subtitle="Development only" />
 
         <View style={styles.devBadge}>
-          <Text style={styles.devBadgeText}>DEVELOPMENT PREVIEW — NOT LIVE DATA</Text>
+          <Text style={styles.devBadgeText}>Development preview — not live data</Text>
         </View>
 
         <Text style={styles.greeting}>Hello, Professional</Text>
         <Text style={styles.subcopy}>
-          Visual shell for Screen 30. Greeting name, stats, clients, and earnings
-          stay unavailable until authenticated APIs return real values.
+          Visual shell for Screen 30. Greeting name, stats, clients, and earnings stay unavailable until
+          authenticated APIs return real values.
         </Text>
 
         <View style={styles.summaryCard}>
@@ -46,27 +46,19 @@ export default function ProfessionalDashboardPreviewScreen() {
         <View style={styles.grid}>
           <DashboardTile
             icon="calendar-outline"
-            title="Manage Availability"
+            title="Manage availability"
             subtitle="Unavailable without API"
           />
-          <DashboardTile
-            icon="people-outline"
-            title="My Clients"
-            subtitle="Unavailable without API"
-          />
+          <DashboardTile icon="people-outline" title="My clients" subtitle="Unavailable without API" />
           <DashboardTile
             icon="bar-chart-outline"
-            title="Earnings & Reports"
+            title="Earnings & reports"
             subtitle="Unavailable without API"
           />
-          <DashboardTile
-            icon="person-outline"
-            title="My Profile"
-            subtitle="Unavailable without API"
-          />
+          <DashboardTile icon="person-outline" title="My profile" subtitle="Unavailable without API" />
           <DashboardTile
             icon="help-circle-outline"
-            title="Help & Support"
+            title="Help & support"
             subtitle="Unavailable without API"
           />
         </View>
@@ -79,47 +71,53 @@ export default function ProfessionalDashboardPreviewScreen() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.background.canvas,
+    backgroundColor: brand.pearl,
   },
   content: {
-    gap: spacing.lg,
-    paddingBottom: spacing.xxxl,
+    gap: 16,
+    paddingBottom: 96,
   },
   devBadge: {
     alignSelf: 'flex-start',
-    backgroundColor: colors.brand.lavenderSoft,
-    borderRadius: radius.full,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+    backgroundColor: brand.plumSoft,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: brand.plumSoftDeep,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
   },
   devBadgeText: {
-    ...typography.caption,
-    color: colors.brand.lavender,
-    fontWeight: '700',
-    letterSpacing: 0.3,
+    fontFamily: customerFonts.semibold,
+    fontSize: 12,
+    color: brand.plum,
   },
   greeting: {
-    ...typography.h1,
-    color: colors.text.primary,
+    fontFamily: customerFonts.bold,
+    fontSize: 24,
+    color: brand.ink,
   },
   subcopy: {
-    ...typography.body,
-    color: colors.text.secondary,
+    fontFamily: customerFonts.regular,
+    fontSize: 14,
+    lineHeight: 20,
+    color: brand.grey,
   },
   summaryCard: {
-    backgroundColor: colors.background.surface,
-    borderRadius: radius.xl,
-    padding: spacing.xl,
-    gap: spacing.md,
-    ...shadows.sm,
+    backgroundColor: brand.white,
+    borderRadius: 14,
+    padding: 16,
+    gap: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: brand.divider,
   },
   summaryTitle: {
-    ...typography.h3,
-    color: colors.text.primary,
+    fontFamily: customerFonts.semibold,
+    fontSize: 16,
+    color: brand.ink,
   },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.md,
+    gap: 12,
   },
 });

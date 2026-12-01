@@ -6,7 +6,7 @@ import { expertInitials, expertTint } from '@/features/customer/liveCatalog';
 import { expertRole } from '@/features/experts/expertsDirectory';
 import type { ApiExpert } from '@/services/api/catalog';
 import { resolveImageUrl } from '@/services/media/imageUrl';
-import { brand, customerFonts, shadows } from '@/theme';
+import { brand, customerFonts } from '@/theme';
 
 export type BookingStep = 'schedule' | 'review' | 'done';
 
@@ -165,9 +165,9 @@ export const bookingStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pillOn: { backgroundColor: brand.plum, borderColor: brand.plum, ...shadows.brand },
+  pillOn: { backgroundColor: brand.plumSoft, borderColor: brand.plum },
   pillText: { fontFamily: customerFonts.semibold, fontSize: 13.5, color: brand.ink },
-  pillTextOn: { color: brand.white },
+  pillTextOn: { color: brand.plum },
 });
 
 const styles = StyleSheet.create({
@@ -196,11 +196,10 @@ const styles = StyleSheet.create({
   card: {
     gap: 14,
     padding: 16,
-    borderRadius: 22,
+    borderRadius: 16,
     backgroundColor: brand.white,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: brand.divider,
-    ...shadows.sm,
   },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   cardIcon: {
@@ -211,34 +210,34 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: brand.plumSoft,
   },
-  cardTitle: { fontFamily: customerFonts.bold, fontSize: 16.5, color: brand.ink },
+  cardTitle: { fontFamily: customerFonts.bold, fontSize: 16, color: brand.ink },
   cardHint: { fontFamily: customerFonts.regular, fontSize: 12.5, lineHeight: 18, color: brand.grey },
 
   row: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
   rowLabel: { flexShrink: 1, fontFamily: customerFonts.regular, fontSize: 14, color: '#3D3D4A' },
   rowValue: { fontFamily: customerFonts.semibold, fontSize: 14, color: brand.ink, textAlign: 'right' },
-  rowStrong: { fontFamily: customerFonts.bold, fontSize: 15.5, color: brand.ink },
+  rowStrong: { fontFamily: customerFonts.semibold, fontSize: 15, color: brand.ink },
   rowStrongValue: { fontFamily: customerFonts.bold, fontSize: 18, color: brand.plum },
 
-  banner: { flexDirection: 'row', gap: 10, padding: 12, borderRadius: 16, borderWidth: 1 },
+  banner: { flexDirection: 'row', gap: 10, padding: 12, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth },
   bannerIcon: { marginTop: 1 },
   bannerText: { fontFamily: customerFonts.medium, fontSize: 13.5, lineHeight: 19 },
-  bannerAction: { fontFamily: customerFonts.bold, fontSize: 13.5, marginTop: 6, textDecorationLine: 'underline' },
+  bannerAction: { fontFamily: customerFonts.semibold, fontSize: 13.5, marginTop: 6, textDecorationLine: 'underline' },
 
   expert: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     padding: 12,
-    borderRadius: 20,
+    borderRadius: 16,
     backgroundColor: brand.white,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: brand.divider,
   },
   avatar: {
     width: 52,
     height: 52,
-    borderRadius: 26,
+    borderRadius: 14,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
@@ -254,7 +253,7 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 9,
     paddingVertical: 5,
-    borderRadius: 999,
+    borderRadius: 10,
     backgroundColor: brand.plumSoft,
   },
   onlineText: { fontFamily: customerFonts.semibold, fontSize: 12, color: brand.plum },

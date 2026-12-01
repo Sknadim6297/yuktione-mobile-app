@@ -13,7 +13,7 @@ import {
   type BookingQuestion,
   type ConfirmedBooking,
 } from '@/services/api/booking';
-import { brand, customerFonts, shadows } from '@/theme';
+import { brand, customerFonts } from '@/theme';
 
 const OTHER = 'Other';
 
@@ -175,17 +175,16 @@ const styles = StyleSheet.create({
   hero: {
     alignItems: 'center',
     gap: 8,
-    paddingVertical: 26,
+    paddingVertical: 24,
     paddingHorizontal: 20,
-    borderRadius: 26,
+    borderRadius: 16,
     overflow: 'hidden',
-    ...shadows.brand,
   },
-  heroBg: { borderRadius: 26 },
+  heroBg: { borderRadius: 16 },
   heroIcon: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
+    width: 64,
+    height: 64,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: brand.white,
@@ -193,7 +192,7 @@ const styles = StyleSheet.create({
   },
   heroTitle: { fontFamily: customerFonts.bold, fontSize: 22, color: brand.white },
   heroBody: { fontFamily: customerFonts.regular, fontSize: 14, lineHeight: 21, color: 'rgba(255,255,255,0.92)', textAlign: 'center' },
-  skeleton: { width: '100%', height: 160, borderRadius: 22 },
+  skeleton: { width: '100%', height: 160, borderRadius: 16 },
   question: { gap: 10 },
   questionText: { fontFamily: customerFonts.semibold, fontSize: 14.5, lineHeight: 21, color: brand.ink },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -203,7 +202,7 @@ const styles = StyleSheet.create({
     maxHeight: 140,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: brand.silver,
     backgroundColor: brand.white,

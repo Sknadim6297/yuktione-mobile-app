@@ -18,7 +18,7 @@ export type FadeInViewProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** Soft opacity + translateY entrance. No-ops when reduce-motion is on. */
+/** Soft opacity + translateY + slight scale entrance. No-ops when reduce-motion is on. */
 export function FadeInView({
   children,
   delayMs = 0,
@@ -48,10 +48,11 @@ export function FadeInView({
       {
         translateY: (1 - progress.value) * offsetY,
       },
+      {
+        scale: 0.985 + progress.value * 0.015,
+      },
     ],
   }));
 
-  return (
-    <Animated.View style={[style, animatedStyle]}>{children}</Animated.View>
-  );
+  return <Animated.View style={[style, animatedStyle]}>{children}</Animated.View>;
 }

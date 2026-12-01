@@ -22,7 +22,7 @@ import {
 import { FadeInView } from '@/components/motion';
 import { BRAND_ASSETS, PROGRAMME_IMAGES } from '@/constants/brandAssets';
 import { useOnboardingNavigation } from '@/features/onboarding/useOnboardingNavigation';
-import { brand, customer, customerFonts, shadows } from '@/theme';
+import { brand, customer, customerFonts } from '@/theme';
 
 const FEATURES = [
   { icon: 'people-outline' as const, label: 'Expert guidance', hint: 'Verified professionals' },
@@ -206,7 +206,7 @@ export function OnboardingFlow({ initialIndex = 0 }: { initialIndex?: 0 | 1 | 2 
             ))}
           </View>
           <PrimaryButton
-            label={isLast ? 'Get Started' : 'Next'}
+            label={isLast ? 'Get started' : 'Next'}
             icon="arrow-forward"
             iconPosition="end"
             onPress={next}
@@ -243,61 +243,59 @@ const styles = StyleSheet.create({
   skip: { fontFamily: customerFonts.bold, color: brand.plum, fontSize: 15 },
   scroll: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, gap: 20 },
   imageCard: {
-    borderRadius: 28,
+    borderRadius: 20,
     overflow: 'hidden',
     backgroundColor: brand.plumSoft,
-    ...shadows.md,
   },
   imageCardCutout: {
     backgroundColor: brand.white,
     alignItems: 'center',
     justifyContent: 'flex-end',
-    borderWidth: 1,
-    borderColor: brand.plumSoftDeep,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: brand.divider,
   },
   cutoutImage: { width: '100%', height: '100%' },
   copy: { gap: 12, paddingHorizontal: 4 },
   hero: {
     fontFamily: customerFonts.bold,
-    fontSize: 30,
-    lineHeight: 35,
-    letterSpacing: -0.9,
-    color: '#111111',
+    fontSize: 28,
+    lineHeight: 34,
+    letterSpacing: -0.6,
+    color: brand.ink,
   },
   heroAccent: { color: brand.plum },
   support: {
-    fontFamily: customerFonts.medium,
+    fontFamily: customerFonts.regular,
     fontSize: 15,
     lineHeight: 22,
     color: customer.body,
   },
-  features: { gap: 10, marginTop: 2 },
+  features: { gap: 8, marginTop: 2 },
   featureRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     backgroundColor: brand.white,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: customer.line,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: brand.divider,
     paddingVertical: 10,
     paddingHorizontal: 12,
-    ...shadows.sm,
   },
   featureIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 36,
+    height: 36,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: brand.plumSoft,
   },
   featureCopy: { flex: 1, gap: 1 },
-  featureLabel: { fontFamily: customerFonts.bold, fontSize: 15, color: customer.navy },
+  featureLabel: { fontFamily: customerFonts.semibold, fontSize: 14, color: customer.navy },
   featureHint: { fontFamily: customerFonts.regular, fontSize: 12.5, color: customer.muted },
-  footer: { paddingHorizontal: 20, paddingTop: 10, gap: 14 },
-  dots: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
+  footer: { paddingHorizontal: 20, paddingTop: 10, gap: 12 },
+  dots: { flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: brand.plumSoftDeep },
-  dotOn: { backgroundColor: brand.plum, width: 22 },
+  dotOn: { backgroundColor: brand.plum, width: 20 },
   nextButton: { alignSelf: 'stretch' },
 });

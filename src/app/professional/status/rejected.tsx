@@ -1,92 +1,101 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { AppHeader } from '@/components/common/AppHeader';
-import { InfoBanner } from '@/components/common/InfoBanner';
-import { Button, EmptyState, Screen } from '@/components/ui';
-import { colors, radius, spacing, typography } from '@/theme';
+import { AuthShell, PrimaryButton, SecondaryButton } from '@/components/brand';
+import { openWebsitePath } from '@/services/website/openWebsite';
+import { brand, customerFonts } from '@/theme';
 
 export default function ProfessionalRejectedScreen() {
   return (
-    <Screen scroll contentStyle={styles.content}>
-      <AppHeader title="Application status" subtitle="rejected" />
-
-      <View style={styles.badge}>
-        <Text style={styles.badgeText}>status: rejected</Text>
-      </View>
-
-      <Text style={styles.heading}>Your application needs updates</Text>
-      <Text style={styles.copy}>
-        Matching the website flow: rejected professionals can review the reason
-        and resubmit profile details. After resubmit, status returns to pending.
-      </Text>
-
-      <View style={styles.reasonCard}>
-        <Text style={styles.reasonLabel}>Rejection reason</Text>
-        <EmptyState
-          title="Reason unavailable"
-          description="Rejection reasons come from professional_rejections on the server. No invented reason is shown here."
-        />
-      </View>
-
-      <InfoBanner
-        tone="info"
-        title="Resubmission"
-        message="Website re-submit accepts updated profile fields and documents, then sets status to pending. Mobile resubmit APIs are not ready — open setup only for local form UI."
-      />
-
-      <View style={styles.actions}>
-        <Button
-          title="Review application form (local)"
-          onPress={() => router.push('/professional/setup/basic')}
-        />
-        <Button
-          title="Back to pending status"
-          variant="ghost"
+    <AuthShell
+      badge="Needs updates"
+      title="Your application needs updates"
+      lead="Review the reason on the website, update your details and resubmit"
+      onBack={() => (router.canGoBack() ? router.back() : router.replace('/professional/login'))}
+      footer={
+        <SecondaryButton
+          label="View pending status"
           onPress={() => router.replace('/professional/status/pending')}
         />
+      }
+    >
+      <View style={styles.panel}>
+        <View style={styles.iconWrap}>
+          <Ionicons name="document-text-outline" size={22} color="#C4314B" />
+        </View>
+        <Text style={styles.panelTitle}>Rejection reason</Text>
+        <Text style={styles.panelBody}>
+          Reasons come from the server when available. No invented reason is shown here.
+        </Text>
       </View>
-    </Screen>
+
+      <View style={styles.note}>
+        <Ionicons name="information-circle-outline" size={18} color={brand.plum} />
+        <Text style={styles.noteText}>
+          Resubmission accepts updated profile fields and documents on the website, then returns status to pending.
+        </Text>
+      </View>
+
+      <PrimaryButton
+        label="Open website to resubmit"
+        icon="open-outline"
+        iconPosition="end"
+        onPress={() =>
+          void openWebsitePath('professionalRegister', {
+            title: 'Resubmit application',
+            message:
+              'Mobile resubmit APIs are not ready. Open the website registration flow to update profile details and documents.',
+          })
+        }
+      />
+    </AuthShell>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    gap: spacing.lg,
-    paddingBottom: spacing.xxxl,
+  panel: {
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: '#F0D0D4',
+    backgroundColor: '#FFF7F8',
+    padding: 16,
+    gap: 8,
   },
-  badge: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#F8E6E6',
-    borderRadius: radius.full,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
+  iconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: brand.white,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  badgeText: {
-    ...typography.label,
-    color: colors.status.error,
+  panelTitle: {
+    fontFamily: customerFonts.semibold,
+    fontSize: 15,
+    color: brand.ink,
   },
-  heading: {
-    ...typography.h1,
-    color: colors.text.primary,
+  panelBody: {
+    fontFamily: customerFonts.regular,
+    fontSize: 13.5,
+    lineHeight: 19,
+    color: brand.grey,
   },
-  copy: {
-    ...typography.body,
-    color: colors.text.secondary,
+  note: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'flex-start',
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: brand.divider,
+    backgroundColor: brand.pearl,
+    padding: 12,
   },
-  reasonCard: {
-    backgroundColor: colors.background.surface,
-    borderRadius: radius.xl,
-    minHeight: 180,
-    overflow: 'hidden',
-  },
-  reasonLabel: {
-    ...typography.label,
-    color: colors.text.muted,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.lg,
-  },
-  actions: {
-    gap: spacing.md,
+  noteText: {
+    flex: 1,
+    fontFamily: customerFonts.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    color: brand.grey,
   },
 });

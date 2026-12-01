@@ -4,9 +4,8 @@ import { brand } from './brand';
  * Customer UI tokens, mapped onto the YuktiOne website palette (see brand.ts).
  *
  * Legacy key names (teal, navy, mint, …) are kept so every screen keeps compiling.
- * Important: `customer.teal` / `customer.navy` currently resolve to plum / ink so
- * Home, Explore, Mood and Journal stay visually stable. For approved wellness teal
- * (#36877F) and navy (#142B4D) on new premium tools, use `toolPalette` instead.
+ * Important: `customer.teal` / `customer.navy` resolve to plum / ink.
+ * `toolPalette` uses the same plum / pearl mapping for all native tools.
  * Prefer the semantic keys (primary, ink, primarySoft, accent) in general chrome.
  */
 export const customer = {
@@ -28,6 +27,10 @@ export const customer = {
   navy: brand.ink,
   body: '#3E3E4A',
   muted: brand.grey,
+  /**
+   * Legacy name. Resolves to plum, not wellness teal.
+   * New chrome should use `primary`. Tool accents should use `toolPalette.teal`.
+   */
   teal: brand.plum,
   tealDark: brand.plumDark,
   mint: brand.plumSoft,

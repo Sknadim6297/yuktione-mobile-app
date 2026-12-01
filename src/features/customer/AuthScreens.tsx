@@ -108,9 +108,9 @@ export function SignInScreen() {
   return (
     <AuthShell
       onBack={wantsReturn() ? goBackToAuth : undefined}
-      badge="CUSTOMER ACCOUNT"
+      badge="Customer account"
       title="Welcome back"
-      lead="Sign in to continue to your YuktiOne account."
+      lead="Sign in to continue to your YuktiOne account"
       footer={
         <View style={styles.footerStack}>
           <AuthSwitch prompt="New to YuktiOne?" action="Create an account" onPress={() => router.push('/auth/sign-up')} />
@@ -169,7 +169,7 @@ export function SignInScreen() {
 
       {notice ? <AuthNotice tone={notice.tone} message={notice.message} action={notice.action} /> : null}
 
-      <PrimaryButton label="Sign In" icon="arrow-forward" iconPosition="end" onPress={submit} loading={busy} />
+      <PrimaryButton label="Sign in" icon="arrow-forward" iconPosition="end" onPress={submit} loading={busy} />
     </AuthShell>
   );
 }
@@ -269,10 +269,10 @@ export function SignUpScreen() {
   return (
     <AuthShell
       onBack={goBackToAuth}
-      badge="CUSTOMER SIGNUP"
+      badge="Customer sign-up"
       title="Create your account"
-      lead="Join YuktiOne to connect with trusted professionals."
-      footer={<AuthSwitch prompt="Already registered?" action="Sign In" onPress={() => router.replace('/auth')} />}
+      lead="Join YuktiOne to connect with trusted professionals"
+      footer={<AuthSwitch prompt="Already registered?" action="Sign in" onPress={() => router.replace('/auth')} />}
     >
       <AuthSteps current={1} />
 
@@ -401,10 +401,10 @@ export function ForgotPasswordScreen() {
   return (
     <AuthShell
       onBack={goBackToAuth}
-      badge="ACCOUNT RECOVERY"
+      badge="Account recovery"
       title="Forgot password"
-      lead="Enter the email on your account and we'll send you a secure reset link."
-      footer={<AuthSwitch prompt="Remembered it?" action="Back to Sign In" onPress={() => router.replace('/auth')} />}
+      lead="Enter the email on your account and we'll send a secure reset link"
+      footer={<AuthSwitch prompt="Remembered it?" action="Back to sign in" onPress={() => router.replace('/auth')} />}
     >
       <FormInput
         label="Email address"

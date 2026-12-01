@@ -47,12 +47,12 @@ export default function ProfessionalRegisterScreen() {
 
   return (
     <AuthShell
-      headline="Grow Your"
-      accent="Professional Journey"
+      headline="Grow your"
+      accent="professional journey"
       points={['Reach new clients', 'Flexible schedule', 'Secure payments']}
-      badge="STEP 1 · VERIFY EMAIL"
+      badge="Step 1 · Verify email"
       title="Create account"
-      lead="Enter your email and we'll send a verification code."
+      lead="Enter your email and we'll send a verification code"
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/professional/join'))}
       footer={
         <Pressable onPress={() => router.push('/professional/login')} style={styles.linkWrap}>
@@ -90,5 +90,5 @@ export default function ProfessionalRegisterScreen() {
 
 const styles = StyleSheet.create({
   linkWrap: { paddingVertical: 8 },
-  link: { fontFamily: customerFonts.bold, fontSize: 14, color: brand.plum },
+  link: { fontFamily: customerFonts.semibold, fontSize: 14, color: brand.plum },
 });

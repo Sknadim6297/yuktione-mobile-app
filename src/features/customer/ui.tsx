@@ -399,15 +399,22 @@ export function TrendChart({
           </LinearGradient>
         </Defs>
         {area ? <Path d={area} fill="url(#moodFill)" /> : null}
-        <Path d={line} stroke={customer.teal} strokeWidth={3} fill="none" />
+        <Path
+          d={line}
+          stroke={customer.teal}
+          strokeWidth={2.5}
+          fill="none"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
         {points.map((point, index) => (
           <Circle
             key={`${point.x}-${index}`}
             cx={point.x}
             cy={point.y}
-            r={index === points.length - 1 ? 6 : 3.5}
+            r={index === points.length - 1 ? 5.5 : 3.25}
             fill={customer.white}
-            stroke={customer.teal}
+            stroke={index === points.length - 1 ? brand.plum : customer.teal}
             strokeWidth={2}
           />
         ))}
@@ -460,6 +467,7 @@ export function DonutChart({
               stroke={segment.color}
               strokeWidth={stroke}
               fill="none"
+              strokeLinecap="round"
               strokeDasharray={`${segment.length} ${circ - segment.length}`}
               rotation={segment.rotation}
               originX={size / 2}
