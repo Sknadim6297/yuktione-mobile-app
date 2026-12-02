@@ -19,7 +19,10 @@
       },
       "package": "com.yuktione.app",
       "versionCode": 1,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -57,9 +60,9 @@
         }
       },
       "eas": {
-        "projectId": "2ae40880-f51f-4525-8bcc-b0d0edbbd524"
+        "projectId": "ed364b70-a0d1-47e0-928e-f5b9950c652f"
       }
     },
-    "owner": "nadim123456"
+    "owner": "nadeem1234"
   }
 }
