@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
+import { WebView } from 'react-native-webview';
 
 import { PrimaryButton, SecondaryButton } from '@/components/brand';
 import { FadeInView, PressableScale } from '@/components/motion';
@@ -12,6 +13,7 @@ import { AccessNote } from '@/features/tools/ToolDetailParts';
 import { MindfulnessTimerRing } from '@/features/tools/chrome/MindfulnessTimerRing';
 import { ToolResultHero } from '@/features/tools/chrome/ToolResultHero';
 import { ToolStepHeader } from '@/features/tools/chrome/ToolStepHeader';
+import { MindfulnessMedia } from '@/features/tools/ps/MindfulnessMedia';
 import { ErrorBox, PsHistoryPanel, PsOptionsGate, goBackHome, psStyles } from '@/features/tools/ps/psShared';
 import {
   calculatePs,
@@ -32,6 +34,15 @@ const WEBSITE_SLUG = 'daily-mindfulness-calm' as const;
 
 type Phase = 'pick' | 'session' | 'summary' | 'history' | 'detail';
 
+function speakHtml(text: string, speak: boolean): string {
+  const safe = text.replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return `<!DOCTYPE html><html><body><script>
+const text=${JSON.stringify(safe)};
+const speak=${speak ? 'true' : 'false'};
+if (window.speechSynthesis) { window.speechSynthesis.cancel(); if (speak && text) { const u=new SpeechSynthesisUtterance(text); u.rate=0.95; window.speechSynthesis.speak(u);} }
+</script></body></html>`;
+}
+
 export function MindfulnessScreen() {
   const routeSlug = websiteSlugToRouteSlug(WEBSITE_SLUG)!;
   const account = useAccountScope();
@@ -45,6 +56,8 @@ export function MindfulnessScreen() {
   const [savedId, setSavedId] = useState<number | null>(null);
   const [detailId, setDetailId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [category, setCategory] = useState<string>('all');
+  const [voiceOn, setVoiceOn] = useState(false);
 
   const [timerRunning, setTimerRunning] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -147,6 +160,13 @@ export function MindfulnessScreen() {
 
   const steps = (calc?.result?.steps as string[]) ?? practice?.steps ?? [];
   const targetSeconds = duration ? duration * 60 : Number(calc?.result?.target_seconds ?? 0);
+  const sessionMedia = useMemo(() => {
+    const fromResult = calc?.result?.media as { type?: string; url?: string } | null | undefined;
+    if (fromResult?.url && (fromResult.type === 'video' || fromResult.type === 'audio')) {
+      return { type: fromResult.type as 'video' | 'audio', url: fromResult.url };
+    }
+    return practice?.media?.url ? practice.media : null;
+  }, [calc?.result?.media, practice?.media]);
 
   useEffect(() => {
     if (!timerRunning) {
@@ -203,6 +223,7 @@ export function MindfulnessScreen() {
     setCompletionKey(newCompletionKey());
     setElapsed(0);
     setStepIndex(0);
+    setVoiceOn(false);
     reportedRef.current = false;
     setError(null);
     setPhase('pick');
@@ -220,6 +241,10 @@ export function MindfulnessScreen() {
     >
       {(options) => {
         const mindful = options as PsMindfulnessOptions;
+        const filteredPractices =
+          category === 'all'
+            ? mindful.mindfulness_catalogue
+            : mindful.mindfulness_catalogue.filter((item) => item.category === category);
         return (
           <CustomerPage
             onBack={() => {
@@ -274,7 +299,24 @@ export function MindfulnessScreen() {
             {phase === 'pick' ? (
               <View style={psStyles.panel}>
                 <Text style={psStyles.sectionTitle}>Choose a practice</Text>
-                {mindful.mindfulness_catalogue.map((item) => (
+                <View style={psStyles.chipRow}>
+                  <PressableScale
+                    style={[psStyles.chip, category === 'all' && psStyles.chipOn]}
+                    onPress={() => setCategory('all')}
+                  >
+                    <Text style={[psStyles.chipText, category === 'all' && psStyles.chipTextOn]}>All</Text>
+                  </PressableScale>
+                  {Object.entries(mindful.mindfulness_categories).map(([key, label]) => (
+                    <PressableScale
+                      key={key}
+                      style={[psStyles.chip, category === key && psStyles.chipOn]}
+                      onPress={() => setCategory(key)}
+                    >
+                      <Text style={[psStyles.chipText, category === key && psStyles.chipTextOn]}>{label}</Text>
+                    </PressableScale>
+                  ))}
+                </View>
+                {filteredPractices.map((item) => (
                   <PressableScale
                     key={item.id}
                     style={[psStyles.card, practice?.id === item.id && { borderColor: toolPalette.teal, backgroundColor: toolPalette.mint }]}
@@ -285,6 +327,9 @@ export function MindfulnessScreen() {
                   >
                     <Text style={psStyles.cardTitle}>{item.name}</Text>
                     <Text style={psStyles.cardBody}>{item.description}</Text>
+                    {item.media?.url ? (
+                      <Text style={psStyles.label}>Includes guided {item.media.type}</Text>
+                    ) : null}
                   </PressableScale>
                 ))}
                 {practice ? (
@@ -326,9 +371,27 @@ export function MindfulnessScreen() {
                   {String(calc.result.practice_name ?? practice?.name)} · {formatClock(elapsed)} /{' '}
                   {formatClock(targetSeconds)}
                 </Text>
+                {sessionMedia ? <MindfulnessMedia media={sessionMedia} playing={timerRunning} /> : null}
                 <View style={[psStyles.card, { borderColor: toolPalette.mintDeep, backgroundColor: toolPalette.mint }]}>
-                  <Text style={psStyles.cardTitle}>Guidance</Text>
+                  <Text style={psStyles.cardTitle}>
+                    Guidance · Step {Math.min(stepIndex + 1, Math.max(steps.length, 1))} of{' '}
+                    {Math.max(steps.length, 1)}
+                  </Text>
                   <Text style={psStyles.cardBody}>{steps[stepIndex] ?? steps[0] ?? ''}</Text>
+                </View>
+                <View style={psStyles.row}>
+                  <SecondaryButton
+                    label="Previous"
+                    onPress={() => setStepIndex((i) => Math.max(0, i - 1))}
+                    compact
+                    disabled={stepIndex <= 0}
+                  />
+                  <SecondaryButton
+                    label="Next"
+                    onPress={() => setStepIndex((i) => Math.min(steps.length - 1, i + 1))}
+                    compact
+                    disabled={stepIndex >= steps.length - 1}
+                  />
                 </View>
                 <View style={psStyles.row}>
                   <SecondaryButton
@@ -336,8 +399,21 @@ export function MindfulnessScreen() {
                     onPress={() => setTimerRunning((v) => !v)}
                     compact
                   />
+                  <SecondaryButton
+                    label={voiceOn ? 'Voiceover on' : 'Voiceover'}
+                    onPress={() => setVoiceOn((v) => !v)}
+                    compact
+                  />
                   <SecondaryButton label="End session" onPress={endEarly} compact />
                 </View>
+                {voiceOn ? (
+                  <View style={{ height: 1, opacity: 0 }} pointerEvents="none">
+                    <WebView
+                      originWhitelist={['*']}
+                      source={{ html: speakHtml(String(steps[stepIndex] ?? ''), timerRunning) }}
+                    />
+                  </View>
+                ) : null}
                 {progressMutation.isPending ? <Text style={psStyles.label}>Saving progress…</Text> : null}
               </FadeInView>
             ) : null}

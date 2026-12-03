@@ -37,6 +37,8 @@ export const WEBSITE_PATHS = {
   /** Public pages. */
   contact: '/contact',
   help: '/help',
+  faq: '/faq',
+  about: '/about',
   privacy: '/privacy',
   terms: '/terms',
 } as const;

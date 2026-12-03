@@ -8,6 +8,7 @@ import {
   fetchActivitySummary,
   fetchGratitudeEntries,
   fetchJournalEntries,
+  fetchJournalEntry,
   fetchMoodEntries,
   fetchMyBookings,
   fetchMyNotifications,
@@ -257,6 +258,49 @@ export function useToolHistory(kind: HistoryKind, perPage = 15) {
     getNextPageParam: (last) =>
       last.meta.current_page < last.meta.last_page ? last.meta.current_page + 1 : undefined,
     enabled,
+    retry,
+  });
+}
+
+/** Journal history with optional month / prompt / search filters matching the website. */
+export function useJournalHistory(filters: { q?: string; month?: string; prompt?: string } = {}, perPage = 20) {
+  const { userId, enabled } = useAccountScope();
+  const now = new Date();
+  const range = {
+    from: indiaDate(new Date(now.getTime() - (HISTORY_DAYS - 1) * 86_400_000)),
+    to: indiaDate(now),
+  };
+  const q = filters.q?.trim() || undefined;
+  const month = filters.month || undefined;
+  const prompt = filters.prompt || undefined;
+
+  return useInfiniteQuery({
+    queryKey: ['v1', 'my', userId, 'journal', 'history', range.from, range.to, perPage, q, month, prompt],
+    queryFn: ({ pageParam }) =>
+      guarded(() =>
+        fetchJournalEntries({
+          ...range,
+          page: pageParam,
+          perPage,
+          q,
+          month,
+          prompt,
+        }),
+      ),
+    initialPageParam: 1,
+    getNextPageParam: (last) =>
+      last.meta.current_page < last.meta.last_page ? last.meta.current_page + 1 : undefined,
+    enabled,
+    retry,
+  });
+}
+
+export function useJournalEntry(id: number | null) {
+  const { userId, enabled } = useAccountScope();
+  return useQuery({
+    queryKey: ['v1', 'my', userId, 'journal', 'entry', id],
+    queryFn: () => guarded(() => fetchJournalEntry(id as number)),
+    enabled: enabled && id != null,
     retry,
   });
 }

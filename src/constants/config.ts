@@ -3,9 +3,9 @@
  * Never store secrets, DB credentials, or private API keys here.
  *
  * EXPO_PUBLIC_API_BASE_URL must be the Laravel web origin (no /api suffix), e.g.:
- * - Android emulator → host machine: http://10.0.2.2/tazen_web/public_html/public
- * - iOS simulator: http://localhost/tazen_web/public_html/public
- * - Physical device: http://<LAN-IP>/tazen_web/public_html/public
+ * - Android emulator → host machine: http://10.0.2.2:8001
+ * - iOS simulator: http://127.0.0.1:8001
+ * - Physical device: http://<LAN-IP>:8001
  *
  * Public availability routes live under /api/...
  * Sanctum customer auth routes live under /api/v1/...

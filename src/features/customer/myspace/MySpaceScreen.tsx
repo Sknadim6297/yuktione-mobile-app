@@ -119,7 +119,7 @@ function GuestSpace() {
           subtitle="Browse verified YuktiOne experts"
           onPress={() => router.push('/(tabs)/experts')}
         />
-        <MenuItem icon="help-circle-outline" title="Help & support" subtitle="Get assistance and FAQs" onPress={goHelp} />
+        <MenuItem icon="help-circle-outline" title="Help & support" subtitle="WhatsApp, form, and FAQ" onPress={goHelp} />
         <MenuItem icon="settings-outline" title="App settings" subtitle="App details and device data" onPress={goSettings} />
       </MenuCard>
     </SpacePage>
@@ -250,7 +250,7 @@ function SignedInSpace() {
           subtitle="Password, signed-in device and policies"
           onPress={() => router.push('/account/security')}
         />
-        <MenuItem icon="help-circle-outline" title="Help & support" subtitle="Get assistance and FAQs" onPress={goHelp} />
+        <MenuItem icon="help-circle-outline" title="Help & support" subtitle="WhatsApp, form, and FAQ" onPress={goHelp} />
       </MenuCard>
 
       <MenuCard label="More on the website">
@@ -271,17 +271,22 @@ function SignedInSpace() {
         />
         <MenuItem
           icon="chatbubbles-outline"
-          title="Message support"
-          subtitle="Chat with the YuktiOne team"
-          external
-          onPress={() => void openWebsitePath('customerSupportChat')}
+          title="Booking messages"
+          subtitle="Chat with your expert about a booking"
+          onPress={() => router.push('/account/chats/index')}
         />
         <MenuItem
           icon="add-circle-outline"
           title="Additional services"
-          subtitle="Additional consultation services and payments"
+          subtitle="Requests, negotiation, and payment status"
+          onPress={() => router.push('/account/additional-services/index')}
+        />
+        <MenuItem
+          icon="headset-outline"
+          title="Message support"
+          subtitle="Chat with the YuktiOne team on the website"
           external
-          onPress={() => void openWebsitePath('customerAdditionalServices')}
+          onPress={() => void openWebsitePath('customerSupportChat')}
         />
       </MenuCard>
 

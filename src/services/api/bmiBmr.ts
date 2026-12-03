@@ -10,6 +10,14 @@ export type BmiActivityOption = {
   factor: number;
 };
 
+export type BmiConnectTab = {
+  key: string;
+  label: string;
+  cta: string;
+  category: string | null;
+  url: string;
+};
+
 export type BmiOptions = {
   open: boolean;
   formula_version: string;
@@ -21,6 +29,7 @@ export type BmiOptions = {
   blurbs: { bmi: string; bmr: string; tdee: string };
   categories: { key: string; label: string }[];
   disclaimer: string;
+  connect?: { tabs: BmiConnectTab[] };
 };
 
 export type BmiApiResult = {

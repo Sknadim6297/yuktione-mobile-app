@@ -405,14 +405,53 @@ export function PfmToolScreen({ websiteSlug }: { websiteSlug: PfmWebsiteSlug }) 
                 {metrics.map((metric) => {
                   const raw = calc.result[metric.key];
                   if (raw === undefined || raw === null) return null;
+                  const tones =
+                    (calc.result.metric_tones as Record<string, string> | undefined) ?? {};
+                  const toneKey =
+                    metric.key === 'savings_rate_percent'
+                      ? 'savings_rate'
+                      : metric.key === 'total_outflow'
+                        ? 'total_outflow'
+                        : metric.key === 'monthly_income'
+                          ? 'income'
+                          : '';
+                  const tone =
+                    metric.key === 'free_cash' && Number(raw) < 0
+                      ? 'bad'
+                      : toneKey
+                        ? tones[toneKey]
+                        : undefined;
                   return (
-                    <View key={metric.key} style={styles.metricCell}>
+                    <View
+                      key={metric.key}
+                      style={[
+                        styles.metricCell,
+                        tone === 'good' && styles.metricGood,
+                        tone === 'warn' && styles.metricWarn,
+                        tone === 'bad' && styles.metricBad,
+                      ]}
+                    >
                       <Text style={styles.metricLabel}>{metric.label}</Text>
                       <Text style={styles.metricValue}>{formatMetric(raw, metric.format)}</Text>
                     </View>
                   );
                 })}
               </View>
+              {Array.isArray(calc.result.guidances)
+                ? (calc.result.guidances as { text?: string; tone?: string }[]).map((tip, index) => (
+                    <View
+                      key={`${tip.text ?? 'tip'}-${index}`}
+                      style={[
+                        styles.guidanceCard,
+                        tip.tone === 'good' && styles.metricGood,
+                        tip.tone === 'caution' && styles.metricWarn,
+                      ]}
+                    >
+                      <Text style={styles.guidanceText}>{String(tip.text ?? '')}</Text>
+                      <Text style={styles.guidanceLink}>Connect to a financial advisor</Text>
+                    </View>
+                  ))
+                : null}
               <PfmResultVisual websiteSlug={websiteSlug} result={calc.result} inputs={calc.inputs} />
               {options.disclaimer ? <Text style={styles.disclaimer}>{options.disclaimer}</Text> : null}
             </FadeInView>
@@ -752,6 +791,40 @@ const styles = StyleSheet.create({
     padding: 10,
     borderRadius: 12,
     backgroundColor: brand.white,
+  },
+  metricGood: {
+    backgroundColor: '#EEF9F3',
+    borderWidth: 1,
+    borderColor: '#BFE3D2',
+  },
+  metricWarn: {
+    backgroundColor: '#FDF6E3',
+    borderWidth: 1,
+    borderColor: '#ECD6A0',
+  },
+  metricBad: {
+    backgroundColor: '#FDECEB',
+    borderWidth: 1,
+    borderColor: '#F0C4BE',
+  },
+  guidanceCard: {
+    gap: 6,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: brand.white,
+    borderWidth: 1,
+    borderColor: brand.silver,
+  },
+  guidanceText: {
+    fontFamily: customerFonts.regular,
+    fontSize: 13,
+    color: brand.charcoal,
+    lineHeight: 18,
+  },
+  guidanceLink: {
+    fontFamily: customerFonts.medium,
+    fontSize: 13,
+    color: brand.plum,
   },
   metricLabel: {
     fontFamily: customerFonts.regular,

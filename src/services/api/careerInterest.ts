@@ -4,7 +4,13 @@ import type { ApiResult } from '@/services/api/types';
 
 export type CareerChoice = { key: string; label: string };
 
-export type CareerScaleOption = { value: number; label: string; emoji: string };
+export type CareerScaleOption = {
+  value: number;
+  label: string;
+  emoji: string;
+  icon?: string;
+  color?: string;
+};
 
 export type CareerQuestion = { id: string; category: string; text: string };
 

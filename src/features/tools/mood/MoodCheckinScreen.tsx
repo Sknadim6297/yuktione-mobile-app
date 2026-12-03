@@ -624,6 +624,12 @@ function SuccessPanel({
   onAgain: () => void;
   onHistory: () => void;
 }) {
+  const openPsychologists = () => {
+    router.push({
+      pathname: '/experts/browse',
+      params: { category: 'mental-health' },
+    });
+  };
   const reduceMotion = useReducedMotion();
   const progress = useSharedValue(reduceMotion ? 1 : 0);
 
@@ -674,6 +680,14 @@ function SuccessPanel({
           <Text style={styles.panelBody}>{reflection}</Text>
         </View>
       ) : null}
+
+      <View style={styles.panel}>
+        <Text style={styles.panelTitle}>Would you like to talk to someone?</Text>
+        <Text style={styles.panelBody}>
+          A supportive conversation with a psychologist can help you explore your feelings and thoughts.
+        </Text>
+        <PrimaryAction label="Connect with a Psychologist" compact onPress={openPsychologists} />
+      </View>
 
       <View style={styles.actionRow}>
         <SecondaryAction label="View History" onPress={onHistory} />

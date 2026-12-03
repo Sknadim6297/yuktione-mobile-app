@@ -9,7 +9,6 @@ import { Avatar, Card, EmptyNote, myspace } from '@/features/customer/myspace/pa
 import { ChipRow } from '@/features/customer/ui';
 import { cancelBooking } from '@/services/api/booking';
 import type { MyBooking, StatusTone } from '@/services/api/mySpace';
-import { openWebsitePath } from '@/services/website/openWebsite';
 import { customer, customerFonts } from '@/theme';
 
 const TONE: Record<StatusTone, { bg: string; ink: string }> = {
@@ -94,6 +93,12 @@ function AccountBookingCard({
         </View>
         <Badge label={humanize(booking.status) ?? 'Unknown'} tone={booking.status_tone} />
       </View>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push({ pathname: '/account/booking/[id]', params: { id: String(booking.id) } })}
+      >
+        <Text style={styles.detailLink}>View details</Text>
+      </Pressable>
       {service ? <Text style={myspace.body}>{service}</Text> : null}
       {when.date || when.time_slot ? (
         <View style={styles.line}>
@@ -163,8 +168,8 @@ export function AccountBookings() {
     <Card
       title="Your bookings"
       source="account"
-      action="Manage on website"
-      onAction={() => void openWebsitePath('customerMyBookings')}
+      action="Messages"
+      onAction={() => router.push('/account/chats/index')}
     >
       <ChipRow
         options={[
@@ -221,7 +226,7 @@ export function AccountBookings() {
             </Pressable>
           ) : null}
           <Text style={myspace.meta}>
-            Joining, rescheduling and documents are handled on the website for now. Cancellation is available here for upcoming sessions.
+            Open a booking for its sessions, meeting link, chat, and reschedule. Cancellation is available here for upcoming sessions.
           </Text>
         </>
       )}
@@ -264,4 +269,5 @@ const styles = StyleSheet.create({
     backgroundColor: customer.white,
   },
   cancelText: { fontFamily: customerFonts.semibold, fontSize: 13, color: customer.danger },
+  detailLink: { fontFamily: customerFonts.semibold, fontSize: 14, color: customer.tealDark },
 });

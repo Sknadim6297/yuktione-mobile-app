@@ -80,6 +80,12 @@ export type PsStressQuestion = {
 
 export type PsOptionChoice = { value: string; label: string };
 
+export type PsMindfulnessMedia = {
+  type: 'video' | 'audio';
+  path?: string;
+  url: string;
+};
+
 export type PsMindfulnessPractice = {
   id: string;
   name: string;
@@ -90,6 +96,7 @@ export type PsMindfulnessPractice = {
   durations: number[];
   purpose: string;
   steps: string[];
+  media?: PsMindfulnessMedia | null;
   legacy_state?: string | null;
   legacy_practice?: string;
   is_new?: boolean;
@@ -176,6 +183,18 @@ export type PsHistoryItem = {
   is_draft: boolean;
   summary: string;
   updated_at: string | null;
+  practice_id?: string;
+  practice_name?: string;
+  duration?: number;
+  completion_status?: string;
+  completed_seconds?: number;
+  target_seconds?: number;
+  /** Parenting Stress Check history sync fields */
+  level?: string;
+  score?: number | null;
+  care_areas?: string[];
+  pressure_areas?: Record<string, unknown>[];
+  attention_areas?: Record<string, unknown>[];
 };
 
 export type PsSavedResult = {

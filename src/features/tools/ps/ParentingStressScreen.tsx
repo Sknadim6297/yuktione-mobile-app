@@ -5,7 +5,7 @@ import { Alert, Text, View } from 'react-native';
 
 import { PrimaryButton, SecondaryButton } from '@/components/brand';
 import { PressableScale } from '@/components/motion';
-import { newCompletionKey, useAccountScope } from '@/features/customer/myspace/accountData';
+import { formatStamp, newCompletionKey, useAccountScope } from '@/features/customer/myspace/accountData';
 import { SignInToSave } from '@/features/customer/myspace/AccountTools';
 import { CustomerPage, IconButton } from '@/features/customer/ui';
 import { AccessNote } from '@/features/tools/ToolDetailParts';
@@ -182,7 +182,13 @@ export function ParentingStressScreen() {
 
           {step === 'detail' && detailQuery.data ? (
             <View style={psStyles.panel}>
-              <StressResultView result={detailQuery.data.result} disclaimer={options.disclaimer} />
+              <StressResultView
+                result={detailQuery.data.result}
+                disclaimer={options.disclaimer}
+                savedAt={
+                  detailQuery.data.updated_at ? formatStamp(detailQuery.data.updated_at) : null
+                }
+              />
               <SecondaryButton label="Back to history" onPress={() => setStep('history')} compact />
               <SecondaryButton
                 label="Delete"
@@ -268,8 +274,17 @@ export function ParentingStressScreen() {
   );
 }
 
-function StressResultView({ result, disclaimer }: { result: Record<string, unknown>; disclaimer: string }) {
+function StressResultView({
+  result,
+  disclaimer,
+  savedAt,
+}: {
+  result: Record<string, unknown>;
+  disclaimer: string;
+  savedAt?: string | null;
+}) {
   const level = String(result.level ?? '');
+  const levelKey = level.toLowerCase();
   const score = result.score;
   const pressureAreas = (result.pressure_areas as Record<string, unknown>[]) ?? [];
   const attention = (result.attention_areas as Record<string, unknown>[]) ?? [];
@@ -281,14 +296,22 @@ function StressResultView({ result, disclaimer }: { result: Record<string, unkno
   <ToolResultHero summary={summary}>
       {score !== undefined ? (
         <ToolResultCard title="Score" accent="mint">
-          <Text style={psStyles.cardBody}>
-            {String(score)}/100 · {level}
-          </Text>
+          <View style={psStyles.historyTop}>
+            <Text
+              style={[
+                psStyles.cardBody,
+                levelKey === 'moderate' && psStyles.historyLevelModerate,
+              ]}
+            >
+              {String(score)}/100 · {level}
+            </Text>
+            {savedAt ? <Text style={psStyles.historyDateRight}>{savedAt}</Text> : null}
+          </View>
         </ToolResultCard>
       ) : null}
       {pressureAreas.length > 0 ? (
         <>
-          <Text style={psStyles.sectionTitle}>Suggested actions</Text>
+          <Text style={psStyles.sectionTitle}>Areas needing a little more care</Text>
           {pressureAreas.map((area) => (
             <View key={String(area.group)} style={psStyles.card}>
               <Text style={psStyles.cardTitle}>{String(area.label ?? area.group)}</Text>

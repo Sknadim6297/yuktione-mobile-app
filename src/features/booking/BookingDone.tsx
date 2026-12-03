@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { BrandGradient, PrimaryButton } from '@/components/brand';
@@ -13,6 +13,7 @@ import {
   type BookingQuestion,
   type ConfirmedBooking,
 } from '@/services/api/booking';
+import { fetchSavedBookingAnswers } from '@/services/api/phase23';
 import { brand, customerFonts } from '@/theme';
 
 const OTHER = 'Other';
@@ -51,39 +52,89 @@ export function BookingDone({ booking }: { booking: ConfirmedBooking }) {
 
 type Draft = Record<number, { answer: string; other: string }>;
 
-function Questionnaire({ bookingId }: { bookingId: number }) {
+function answerReady(value: { answer: string; other: string } | undefined): boolean {
+  if (!value?.answer.trim()) return false;
+  if (value.answer === OTHER && !value.other.trim()) return false;
+  return true;
+}
+
+export function Questionnaire({ bookingId }: { bookingId: number }) {
   const questions = useQuery({
     queryKey: ['v1', 'bookings', bookingId, 'questions'],
     queryFn: () => fetchBookingQuestions(bookingId),
   });
-  const [draft, setDraft] = useState<Draft>({});
+  const saved = useQuery({
+    queryKey: ['v1', 'bookings', bookingId, 'saved-answers'],
+    queryFn: () => fetchSavedBookingAnswers(bookingId),
+  });
+  const [overrides, setOverrides] = useState<Draft>({});
+  const [index, setIndex] = useState(0);
+  const savedDraft = useMemo(() => {
+    const next: Draft = {};
+    if (!questions.data || !saved.data) return next;
+    for (const row of saved.data) {
+      const question = questions.data.find((item) => item.id === row.mcq_id);
+      if (!question) continue;
+      const known = question.options.includes(row.selected_answer);
+      next[row.mcq_id] = known
+        ? { answer: row.selected_answer, other: '' }
+        : question.has_other
+          ? { answer: OTHER, other: row.other_answer || row.selected_answer }
+          : { answer: row.selected_answer, other: '' };
+    }
+    return next;
+  }, [questions.data, saved.data]);
+  const draft = { ...savedDraft, ...overrides };
   const submit = useMutation({
-    mutationFn: () =>
-      submitBookingAnswers(
+    mutationFn: () => {
+      const rows = questions.data ?? [];
+      return submitBookingAnswers(
         bookingId,
-        Object.entries(draft)
-          .filter(([, value]) => value.answer.trim())
-          .map(([id, value]) => ({
-            mcq_id: Number(id),
+        rows.map((question) => {
+          const value = draft[question.id] ?? { answer: '', other: '' };
+          return {
+            mcq_id: question.id,
             answer: value.answer.trim(),
             other_answer: value.answer === OTHER ? value.other.trim() || null : null,
-          })),
-      ),
+          };
+        }),
+      );
+    },
+    onSuccess: () => {
+      void saved.refetch();
+    },
   });
 
   const set = (id: number, patch: Partial<{ answer: string; other: string }>) =>
-    setDraft((current) => ({ ...current, [id]: { answer: '', other: '', ...current[id], ...patch } }));
-  const answered = Object.values(draft).filter((value) => value.answer.trim()).length;
+    setOverrides((current) => ({ ...current, [id]: { answer: '', other: '', ...draft[id], ...current[id], ...patch } }));
 
-  if (questions.isLoading) {
+  if (questions.isLoading || saved.isLoading) {
     return <Skeleton style={styles.skeleton} />;
   }
-  if (questions.isError || !questions.data?.length) return null;
+  if (questions.isError || saved.isError) {
+    return (
+      <StepCard icon="chatbubbles-outline" title="Help your expert prepare">
+        <Banner tone="error" text="The questionnaire could not be loaded. Check your connection and try again." />
+        <PrimaryButton label="Try again" onPress={() => { void questions.refetch(); void saved.refetch(); }} />
+      </StepCard>
+    );
+  }
+  if (!questions.data?.length) return null;
+
+  const list = questions.data;
+  const current = list[Math.min(index, list.length - 1)];
+  if (!current) return null;
+  const complete = list.every((question) => answerReady(draft[question.id]));
 
   if (submit.isSuccess) {
     return (
-      <StepCard icon="chatbubbles-outline" title="Help your expert prepare">
+      <StepCard icon="chatbubbles-outline" title="Answers shared">
         <Banner tone="success" text={submit.data} />
+        {list.map((question) => (
+          <Text key={question.id} style={styles.savedLine}>
+            {question.question}: {draft[question.id]?.answer === OTHER ? draft[question.id]?.other : draft[question.id]?.answer}
+          </Text>
+        ))}
       </StepCard>
     );
   }
@@ -92,17 +143,39 @@ function Questionnaire({ bookingId }: { bookingId: number }) {
     <StepCard
       icon="chatbubbles-outline"
       title="Help your expert prepare"
-      hint="A few optional questions. Your answers are shared only with your expert."
+      hint={`Question ${index + 1} of ${list.length}. Every question is required. A later submit updates the same saved answers.`}
     >
-      {questions.data.map((question, index) => (
-        <QuestionField key={question.id} index={index} question={question} value={draft[question.id]} onChange={(patch) => set(question.id, patch)} />
-      ))}
+      {(saved.data?.length ?? 0) > 0 ? (
+        <Banner tone="success" text="You already have saved answers for this service. Review them, then submit to update the same record." />
+      ) : null}
+      <QuestionField question={current} value={draft[current.id]} onChange={(patch) => set(current.id, patch)} />
+      {!answerReady(draft[current.id]) ? <Banner tone="error" text="Choose or type an answer before continuing." /> : null}
+      <View style={styles.navRow}>
+        <Pressable
+          accessibilityRole="button"
+          disabled={index === 0}
+          onPress={() => setIndex((value) => Math.max(0, value - 1))}
+          style={[styles.navBtn, index === 0 && styles.navOff]}
+        >
+          <Text style={styles.navText}>Previous</Text>
+        </Pressable>
+        {index < list.length - 1 ? (
+          <Pressable
+            accessibilityRole="button"
+            disabled={!answerReady(draft[current.id])}
+            onPress={() => setIndex((value) => Math.min(list.length - 1, value + 1))}
+            style={[styles.navBtn, styles.navNext, !answerReady(draft[current.id]) && styles.navOff]}
+          >
+            <Text style={[styles.navText, styles.navTextOn]}>Next</Text>
+          </Pressable>
+        ) : null}
+      </View>
       {submit.isError ? <Banner tone="error" text={submit.error.message} /> : null}
       <PrimaryButton
         label="Share answers"
         icon="send"
         onPress={() => submit.mutate()}
-        disabled={answered === 0}
+        disabled={!complete}
         loading={submit.isPending}
       />
     </StepCard>
@@ -110,12 +183,10 @@ function Questionnaire({ bookingId }: { bookingId: number }) {
 }
 
 function QuestionField({
-  index,
   question,
   value,
   onChange,
 }: {
-  index: number;
   question: BookingQuestion;
   value: { answer: string; other: string } | undefined;
   onChange: (patch: Partial<{ answer: string; other: string }>) => void;
@@ -123,9 +194,7 @@ function QuestionField({
   const options = question.has_other && !question.options.includes(OTHER) ? [...question.options, OTHER] : question.options;
   return (
     <View style={styles.question}>
-      <Text style={styles.questionText}>
-        {index + 1}. {question.question}
-      </Text>
+      <Text style={styles.questionText}>{question.question}</Text>
       {question.type === 'text' || !options.length ? (
         <TextInput
           value={value?.answer ?? ''}
@@ -197,6 +266,22 @@ const styles = StyleSheet.create({
   questionText: { fontFamily: customerFonts.semibold, fontSize: 14.5, lineHeight: 21, color: brand.ink },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   option: { minHeight: 40 },
+  savedLine: { fontFamily: customerFonts.regular, fontSize: 14, lineHeight: 20, color: brand.ink },
+  navRow: { flexDirection: 'row', gap: 8 },
+  navBtn: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: brand.silver,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: brand.white,
+  },
+  navNext: { backgroundColor: brand.plum, borderColor: brand.plum },
+  navOff: { opacity: 0.45 },
+  navText: { fontFamily: customerFonts.semibold, fontSize: 14, color: brand.ink },
+  navTextOn: { color: brand.white },
   textArea: {
     minHeight: 48,
     maxHeight: 140,

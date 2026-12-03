@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  PanResponder,
   Pressable,
   StyleSheet,
   Text,
@@ -40,11 +41,30 @@ import type { ApiTool } from '@/services/api/catalog';
 import {
   deleteBmiCalculation,
   fetchBmiHistory,
+  fetchBmiOptions,
   saveBmiCalculation,
   type BmiCalculationSummary,
+  type BmiConnectTab,
 } from '@/services/api/bmiBmr';
 import { FadeInView } from '@/components/motion';
 import { brand, customerFonts, toolPalette } from '@/theme';
+
+const DEFAULT_CONNECT_TABS: BmiConnectTab[] = [
+  {
+    key: 'nutritionist',
+    label: 'Nutritionist',
+    cta: 'Connect with a Nutritionist',
+    category: 'nutrition-fitness',
+    url: '',
+  },
+  {
+    key: 'fitness_trainer',
+    label: 'Fitness trainer',
+    cta: 'Connect with a Fitness Trainer',
+    category: 'nutrition-fitness',
+    url: '',
+  },
+];
 
 /** Website Task 58 — new calculations accept Male/Female only. */
 const FORM_SEX_OPTIONS = SEX_OPTIONS.filter((option) => option.key === 'female' || option.key === 'male');
@@ -223,6 +243,15 @@ export function BmiBmrScreen({ tool }: { tool: ApiTool }) {
           onChangeText={(value) => update('age', value)}
           maxLength={3}
         />
+        <ValueScroller
+          min={1}
+          max={120}
+          step={1}
+          value={input.age}
+          fallback={30}
+          onChange={(value) => update('age', value)}
+          accessibilityLabel="Age scroller"
+        />
 
         <Field label="Weight">
           <Segmented
@@ -234,21 +263,43 @@ export function BmiBmrScreen({ tool }: { tool: ApiTool }) {
             onChange={(value) => update('weightUnit', value)}
           />
           {input.weightUnit === 'kg' ? (
-            <FormInput
-              keyboardType="decimal-pad"
-              value={input.weightKg}
-              onChangeText={(value) => update('weightKg', value)}
-              placeholder="e.g. 70"
-              accessibilityLabel="Weight in kilograms"
-            />
+            <>
+              <FormInput
+                keyboardType="decimal-pad"
+                value={input.weightKg}
+                onChangeText={(value) => update('weightKg', value)}
+                placeholder="e.g. 70"
+                accessibilityLabel="Weight in kilograms"
+              />
+              <ValueScroller
+                min={10}
+                max={400}
+                step={0.1}
+                value={input.weightKg}
+                fallback={70}
+                onChange={(value) => update('weightKg', value)}
+                accessibilityLabel="Weight scroller kilograms"
+              />
+            </>
           ) : (
-            <FormInput
-              keyboardType="decimal-pad"
-              value={input.weightLb}
-              onChangeText={(value) => update('weightLb', value)}
-              placeholder="e.g. 154"
-              accessibilityLabel="Weight in pounds"
-            />
+            <>
+              <FormInput
+                keyboardType="decimal-pad"
+                value={input.weightLb}
+                onChangeText={(value) => update('weightLb', value)}
+                placeholder="e.g. 154"
+                accessibilityLabel="Weight in pounds"
+              />
+              <ValueScroller
+                min={22}
+                max={880}
+                step={0.1}
+                value={input.weightLb}
+                fallback={154}
+                onChange={(value) => update('weightLb', value)}
+                accessibilityLabel="Weight scroller pounds"
+              />
+            </>
           )}
         </Field>
 
@@ -262,34 +313,65 @@ export function BmiBmrScreen({ tool }: { tool: ApiTool }) {
             onChange={(value) => update('heightUnit', value)}
           />
           {input.heightUnit === 'cm' ? (
-            <FormInput
-              keyboardType="decimal-pad"
-              value={input.heightCm}
-              onChangeText={(value) => update('heightCm', value)}
-              placeholder="e.g. 170"
-              accessibilityLabel="Height in centimetres"
-            />
+            <>
+              <FormInput
+                keyboardType="decimal-pad"
+                value={input.heightCm}
+                onChangeText={(value) => update('heightCm', value)}
+                placeholder="e.g. 170"
+                accessibilityLabel="Height in centimetres"
+              />
+              <ValueScroller
+                min={50}
+                max={250}
+                step={0.1}
+                value={input.heightCm}
+                fallback={170}
+                onChange={(value) => update('heightCm', value)}
+                accessibilityLabel="Height scroller centimetres"
+              />
+            </>
           ) : (
-            <View style={styles.row}>
-              <View style={styles.flex}>
-                <FormInput
-                  keyboardType="decimal-pad"
-                  value={input.heightFt}
-                  onChangeText={(value) => update('heightFt', value)}
-                  placeholder="ft"
-                  accessibilityLabel="Height, feet"
-                />
+            <>
+              <View style={styles.row}>
+                <View style={styles.flex}>
+                  <FormInput
+                    keyboardType="decimal-pad"
+                    value={input.heightFt}
+                    onChangeText={(value) => update('heightFt', value)}
+                    placeholder="ft"
+                    accessibilityLabel="Height, feet"
+                  />
+                </View>
+                <View style={styles.flex}>
+                  <FormInput
+                    keyboardType="decimal-pad"
+                    value={input.heightIn}
+                    onChangeText={(value) => update('heightIn', value)}
+                    placeholder="in"
+                    accessibilityLabel="Height, inches"
+                  />
+                </View>
               </View>
-              <View style={styles.flex}>
-                <FormInput
-                  keyboardType="decimal-pad"
-                  value={input.heightIn}
-                  onChangeText={(value) => update('heightIn', value)}
-                  placeholder="in"
-                  accessibilityLabel="Height, inches"
-                />
-              </View>
-            </View>
+              <ValueScroller
+                min={1}
+                max={8}
+                step={1}
+                value={input.heightFt}
+                fallback={5}
+                onChange={(value) => update('heightFt', value)}
+                accessibilityLabel="Height feet scroller"
+              />
+              <ValueScroller
+                min={0}
+                max={11.99}
+                step={0.01}
+                value={input.heightIn}
+                fallback={7}
+                onChange={(value) => update('heightIn', value)}
+                accessibilityLabel="Height inches scroller"
+              />
+            </>
           )}
         </Field>
 
@@ -354,6 +436,7 @@ export function BmiBmrScreen({ tool }: { tool: ApiTool }) {
         <FadeInView>
           <Results
             result={result}
+            input={input}
             accountEnabled={account.enabled}
             saving={saveMutation.isPending}
             savedId={savedId}
@@ -443,6 +526,20 @@ function HistoryPanel({
             <Text style={styles.small}>
               {formatStamp(row.calculated_at)} · BMR {row.bmr_kcal ?? '—'} · TDEE {row.tdee_kcal ?? '—'}
             </Text>
+            <View style={styles.historyInputs}>
+              <View style={styles.historyInput}>
+                <Text style={styles.historyInputValue}>{row.age} yrs</Text>
+                <Text style={styles.historyInputLabel}>Age</Text>
+              </View>
+              <View style={styles.historyInput}>
+                <Text style={styles.historyInputValue}>{row.height_cm.toFixed(1)} cm</Text>
+                <Text style={styles.historyInputLabel}>Height</Text>
+              </View>
+              <View style={styles.historyInput}>
+                <Text style={styles.historyInputValue}>{row.weight_kg.toFixed(1)} kg</Text>
+                <Text style={styles.historyInputLabel}>Weight</Text>
+              </View>
+            </View>
           </View>
           <Pressable accessibilityRole="button" onPress={() => onEdit(row)} hitSlop={8}>
             <Ionicons name="create-outline" size={20} color={brand.plum} />
@@ -458,6 +555,7 @@ function HistoryPanel({
 
 function Results({
   result,
+  input,
   accountEnabled,
   saving,
   savedId,
@@ -466,6 +564,7 @@ function Results({
   onHistory,
 }: {
   result: BmiResult;
+  input: RawBmiInput;
   accountEnabled: boolean;
   saving: boolean;
   savedId: number | null;
@@ -473,6 +572,22 @@ function Results({
   onSave: () => void;
   onHistory: () => void;
 }) {
+  const optionsQuery = useQuery({
+    queryKey: ['v1', 'bmi-bmr', 'options'],
+    queryFn: fetchBmiOptions,
+    staleTime: 60_000,
+  });
+  const connectTabs = optionsQuery.data?.connect?.tabs?.length
+    ? optionsQuery.data.connect.tabs
+    : DEFAULT_CONNECT_TABS;
+  const sexLabel = SEX_OPTIONS.find((option) => option.key === result.inputs.sex)?.label ?? result.inputs.sex;
+  const heightLabel =
+    input.heightUnit === 'ft_in'
+      ? `${input.heightFt || '—'} ft ${input.heightIn || '0'} in`
+      : `${result.inputs.heightCm.toFixed(1)} cm`;
+  const weightLabel =
+    input.weightUnit === 'lb' ? `${input.weightLb || '—'} lb` : `${result.inputs.weightKg.toFixed(1)} kg`;
+
   return (
     <View style={[styles.results, styles.resultsMint]} accessibilityLiveRegion="polite">
       <View style={styles.resultsHero}>
@@ -510,6 +625,32 @@ function Results({
         blurb={RESULT_BLURBS.tdee}
       />
 
+      <View style={styles.storedInputs}>
+        <Text style={styles.examplesTitle}>Stored inputs</Text>
+        <View style={styles.historyInputs}>
+          <View style={styles.historyInput}>
+            <Text style={styles.historyInputValue}>{sexLabel}</Text>
+            <Text style={styles.historyInputLabel}>Gender</Text>
+          </View>
+          <View style={styles.historyInput}>
+            <Text style={styles.historyInputValue}>{result.inputs.age} years</Text>
+            <Text style={styles.historyInputLabel}>Age</Text>
+          </View>
+          <View style={styles.historyInput}>
+            <Text style={styles.historyInputValue}>{weightLabel}</Text>
+            <Text style={styles.historyInputLabel}>Weight</Text>
+          </View>
+          <View style={styles.historyInput}>
+            <Text style={styles.historyInputValue}>{heightLabel}</Text>
+            <Text style={styles.historyInputLabel}>Height</Text>
+          </View>
+          <View style={styles.historyInput}>
+            <Text style={styles.historyInputValue}>{result.inputs.activityLabel}</Text>
+            <Text style={styles.historyInputLabel}>Activity</Text>
+          </View>
+        </View>
+      </View>
+
       {result.guidance.excludedNotice ? <Notice text={result.guidance.excludedNotice} /> : null}
       {result.guidance.minorNotice ? <Notice text={result.guidance.minorNotice} /> : null}
 
@@ -544,6 +685,8 @@ function Results({
         ))}
       </View>
 
+      <ConnectExperts tabs={connectTabs} />
+
       {savedId ? (
         <View style={styles.saveNote}>
           <Ionicons name="checkmark-circle" size={18} color={brand.plum} />
@@ -573,6 +716,126 @@ function Results({
       </View>
     </View>
   );
+}
+
+function ConnectExperts({ tabs }: { tabs: BmiConnectTab[] }) {
+  const [active, setActive] = useState(tabs[0]?.key ?? 'nutritionist');
+  const current = tabs.find((tab) => tab.key === active) ?? tabs[0];
+
+  return (
+    <View style={styles.connect}>
+      <Text style={styles.examplesTitle}>Connect with an expert</Text>
+      <Text style={styles.small}>Talk with a professional for personalised alignment. Educational estimates only.</Text>
+      <View style={styles.connectTabs}>
+        {tabs.map((tab) => {
+          const on = tab.key === active;
+          return (
+            <Pressable
+              key={tab.key}
+              accessibilityRole="tab"
+              aria-selected={on}
+              onPress={() => setActive(tab.key)}
+              style={[styles.connectTab, on && styles.connectTabOn]}
+            >
+              <Text style={[styles.connectTabText, on && styles.connectTabTextOn]}>{tab.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {current ? (
+        <View style={styles.connectPanel}>
+          <Text style={styles.small}>
+            {current.key === 'fitness_trainer'
+              ? 'Build sustainable movement habits with support from a fitness professional.'
+              : 'Get guidance on balanced eating patterns that fit your goals and lifestyle.'}
+          </Text>
+          <PrimaryButton
+            label={current.cta}
+            compact
+            onPress={() =>
+              router.push({
+                pathname: '/experts/browse',
+                params: { category: current.category || 'nutrition-fitness' },
+              })
+            }
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function ValueScroller({
+  min,
+  max,
+  step,
+  value,
+  fallback,
+  onChange,
+  accessibilityLabel,
+}: {
+  min: number;
+  max: number;
+  step: number;
+  value: string;
+  fallback: number;
+  onChange: (next: string) => void;
+  accessibilityLabel: string;
+}) {
+  const widthRef = useRef(1);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const parsed = Number.parseFloat(value);
+  const numeric = Number.isFinite(parsed) ? clamp(parsed, min, max) : clamp(fallback, min, max);
+  const ratio = (numeric - min) / (max - min || 1);
+
+  const pan = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: () => true,
+        onPanResponderGrant: (event) => {
+          const width = widthRef.current || 1;
+          const nextRatio = clamp(event.nativeEvent.locationX / width, 0, 1);
+          const raw = min + nextRatio * (max - min);
+          const stepped = Math.round(raw / step) * step;
+          const clamped = clamp(stepped, min, max);
+          const decimals = step < 1 ? (String(step).split('.')[1]?.length ?? 1) : 0;
+          onChangeRef.current(decimals > 0 ? clamped.toFixed(decimals) : String(Math.round(clamped)));
+        },
+        onPanResponderMove: (event) => {
+          const width = widthRef.current || 1;
+          const nextRatio = clamp(event.nativeEvent.locationX / width, 0, 1);
+          const raw = min + nextRatio * (max - min);
+          const stepped = Math.round(raw / step) * step;
+          const clamped = clamp(stepped, min, max);
+          const decimals = step < 1 ? (String(step).split('.')[1]?.length ?? 1) : 0;
+          onChangeRef.current(decimals > 0 ? clamped.toFixed(decimals) : String(Math.round(clamped)));
+        },
+      }),
+    [min, max, step],
+  );
+
+  return (
+    <View
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityValue={{ min, max, now: numeric }}
+      onLayout={(event) => {
+        widthRef.current = event.nativeEvent.layout.width || 1;
+      }}
+      style={styles.scrollerTrack}
+      {...pan.panHandlers}
+    >
+      <View style={[styles.scrollerFill, { width: `${Math.max(0, Math.min(100, ratio * 100))}%` }]} />
+      <View style={[styles.scrollerThumb, { left: `${Math.max(0, Math.min(100, ratio * 100))}%` }]} />
+    </View>
+  );
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
 }
 
 const GENERAL_TIPS = [
@@ -775,10 +1038,85 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   historyRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: 10,
     paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: brand.divider,
+  },
+  historyInputs: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 8,
+  },
+  historyInput: {
+    minWidth: '30%',
+    flexGrow: 1,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderRadius: 12,
+    backgroundColor: brand.pearlDeep,
+  },
+  historyInputValue: { fontFamily: customerFonts.bold, fontSize: 13.5, color: brand.ink },
+  historyInputLabel: {
+    fontFamily: customerFonts.semibold,
+    fontSize: 11,
+    color: brand.grey,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+    marginTop: 2,
+  },
+  storedInputs: { gap: 8 },
+  connect: {
+    gap: 10,
+    padding: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: brand.divider,
+    backgroundColor: brand.pearlDeep,
+  },
+  connectTabs: { flexDirection: 'row', gap: 8 },
+  connectTab: {
+    flex: 1,
+    minHeight: 40,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: brand.silver,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 10,
+    backgroundColor: brand.white,
+  },
+  connectTabOn: { borderColor: brand.magenta, backgroundColor: brand.magentaSoft },
+  connectTabText: { fontFamily: customerFonts.semibold, fontSize: 13, color: brand.ink },
+  connectTabTextOn: { color: brand.magenta },
+  connectPanel: { gap: 10 },
+  scrollerTrack: {
+    height: 28,
+    borderRadius: 999,
+    backgroundColor: brand.pearlDeep,
+    justifyContent: 'center',
+    overflow: 'visible',
+    marginTop: 4,
+  },
+  scrollerFill: {
+    position: 'absolute',
+    left: 0,
+    top: 10,
+    bottom: 10,
+    borderRadius: 999,
+    backgroundColor: brand.magentaSoft,
+  },
+  scrollerThumb: {
+    position: 'absolute',
+    top: 4,
+    width: 20,
+    height: 20,
+    marginLeft: -10,
+    borderRadius: 10,
+    backgroundColor: brand.magenta,
+    borderWidth: 2,
+    borderColor: brand.white,
   },
 });

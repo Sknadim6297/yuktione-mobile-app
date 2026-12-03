@@ -132,6 +132,13 @@ export function HelpScreen() {
             onPress={openWhatsApp}
           />
           <MenuRow
+            icon="create-outline"
+            label="Send a help message"
+            detail="WhatsApp alternative form on the website"
+            external
+            onPress={() => void openWebsitePath('help')}
+          />
+          <MenuRow
             icon="chatbubbles-outline"
             label="Message support"
             detail="Your support conversation on the website"
@@ -140,10 +147,10 @@ export function HelpScreen() {
           />
           <MenuRow
             icon="help-circle-outline"
-            label="Help centre & FAQs"
+            label="FAQ"
             detail="Answers to common questions"
             external
-            onPress={() => void openWebsitePath('help')}
+            onPress={() => void openWebsitePath('faq')}
           />
           <MenuRow
             icon="mail-outline"

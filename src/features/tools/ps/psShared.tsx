@@ -164,18 +164,75 @@ export function PsHistoryPanel({
   return (
     <View style={psStyles.panel}>
       <ToolStepHeader title="History" body="Tap a row to view details" accent={toolPalette.teal} />
-      {rows.map((row) => (
-        <View key={row.id} style={psStyles.historyRow}>
-          <Pressable style={psStyles.historyMain} onPress={() => onOpen(row)}>
-            <Text style={psStyles.historyTitle}>{row.title?.trim() || row.summary || `Record #${row.id}`}</Text>
-            {row.summary ? <Text style={psStyles.historySummary}>{row.summary}</Text> : null}
-            {row.updated_at ? <Text style={psStyles.historyMeta}>{formatStamp(row.updated_at)}</Text> : null}
-          </Pressable>
-          <Pressable onPress={() => onDelete(row)} accessibilityLabel="Delete" hitSlop={8}>
-            <Ionicons name="trash-outline" size={20} color={toolPalette.danger} />
-          </Pressable>
-        </View>
-      ))}
+      {rows.map((row) => {
+        const isStress = Boolean(row.level) || row.tool_key === 'parenting-stress-check';
+        const level = (row.level ?? '').trim();
+        const levelKey = level.toLowerCase();
+        const careAreas = row.care_areas?.filter((label) => label.trim() !== '') ?? [];
+
+        return (
+          <View key={row.id} style={psStyles.historyRow}>
+            <Pressable style={psStyles.historyMain} onPress={() => onOpen(row)}>
+              {isStress ? (
+                <View style={psStyles.historyTop}>
+                  <View style={psStyles.historyLevelWrap}>
+                    <Text
+                      style={[
+                        psStyles.historyLevel,
+                        levelKey === 'moderate' && psStyles.historyLevelModerate,
+                      ]}
+                    >
+                      {level || 'Saved'}
+                      {row.score != null ? ` · ${row.score}/100` : ''}
+                    </Text>
+                  </View>
+                  {row.updated_at ? (
+                    <Text style={psStyles.historyDateRight}>{formatStamp(row.updated_at)}</Text>
+                  ) : null}
+                </View>
+              ) : (
+                <Text style={psStyles.historyTitle}>
+                  {row.practice_name?.trim() || row.title?.trim() || row.summary || `Record #${row.id}`}
+                </Text>
+              )}
+              {row.summary ? <Text style={psStyles.historySummary}>{row.summary}</Text> : null}
+              {isStress ? (
+                <View style={psStyles.historyCare}>
+                  <Text style={psStyles.historyCareLabel}>Areas needing more care</Text>
+                  {careAreas.length === 0 ? (
+                    <Text style={psStyles.historyMeta}>No standout pressure cluster on this check.</Text>
+                  ) : (
+                    careAreas.map((label) => (
+                      <Text key={label} style={psStyles.historyCareChip}>
+                        {label}
+                      </Text>
+                    ))
+                  )}
+                </View>
+              ) : null}
+              {row.completion_status || row.duration ? (
+                <Text style={psStyles.historyMeta}>
+                  {[
+                    row.duration ? `${row.duration} min` : null,
+                    row.completion_status ? row.completion_status.replace(/_/g, ' ') : null,
+                    row.completed_seconds != null && row.target_seconds
+                      ? `${row.completed_seconds}s / ${row.target_seconds}s`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </Text>
+              ) : null}
+              {!isStress && row.updated_at ? (
+                <Text style={psStyles.historyMeta}>{formatStamp(row.updated_at)}</Text>
+              ) : null}
+            </Pressable>
+            <Pressable onPress={() => onDelete(row)} accessibilityLabel="Delete" hitSlop={8}>
+              <Ionicons name="trash-outline" size={20} color={toolPalette.danger} />
+            </Pressable>
+          </View>
+        );
+      })}
       <SecondaryButton label="Back" onPress={onBack} compact />
     </View>
   );
@@ -325,6 +382,47 @@ export const psStyles = StyleSheet.create({
   historyMain: {
     flex: 1,
     gap: 4,
+  },
+  historyTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  historyLevelWrap: {
+    flex: 1,
+    minWidth: 0,
+  },
+  historyLevel: {
+    fontFamily: customerFonts.bold,
+    fontSize: 16,
+    color: toolPalette.navy,
+  },
+  historyLevelModerate: {
+    fontSize: 22,
+    color: '#7a4a05',
+  },
+  historyDateRight: {
+    fontFamily: customerFonts.regular,
+    fontSize: 12,
+    color: customer.muted,
+    textAlign: 'right',
+  },
+  historyCare: {
+    gap: 4,
+    marginTop: 4,
+  },
+  historyCareLabel: {
+    fontFamily: customerFonts.bold,
+    fontSize: 11,
+    color: toolPalette.navy,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+  },
+  historyCareChip: {
+    fontFamily: customerFonts.medium,
+    fontSize: 13,
+    color: '#7a4a05',
   },
   historyTitle: {
     fontFamily: customerFonts.bold,

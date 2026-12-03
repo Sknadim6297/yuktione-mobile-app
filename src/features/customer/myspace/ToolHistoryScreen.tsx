@@ -220,19 +220,47 @@ export function ToolHistoryScreen() {
         />
       ) : (
         <View style={styles.list}>
-          {pages.map((page) =>
-            page.kind === 'moods'
-              ? page.entries.map((entry) => (
-                  <View key={`m-${entry.id}`} style={styles.card}><MoodItem entry={entry} /></View>
-                ))
-              : page.kind === 'journal'
-                ? page.entries.map((entry) => (
-                    <View key={`j-${entry.id}`} style={styles.card}><JournalItem entry={entry} /></View>
-                  ))
-                : page.entries.map((entry) => (
-                    <View key={`g-${entry.id}`} style={styles.card}><GratitudeItem entry={entry} /></View>
-                  )),
-          )}
+          {kind === 'journal'
+            ? (() => {
+                const entries = pages.flatMap((page) => (page.kind === 'journal' ? page.entries : []));
+                const groups = new Map<string, { label: string; entries: JournalEntry[] }>();
+                for (const entry of entries) {
+                  const key = entry.month_key ?? entry.written_at.slice(0, 7);
+                  const label =
+                    entry.month_label ??
+                    new Date(entry.written_at).toLocaleString('en-IN', { month: 'long', year: 'numeric' });
+                  const group = groups.get(key) ?? { label, entries: [] };
+                  group.entries.push(entry);
+                  groups.set(key, group);
+                }
+                return [...groups.entries()].map(([key, group]) => (
+                  <View key={key} style={styles.monthBlock}>
+                    <Text style={styles.monthLabel}>{group.label}</Text>
+                    {group.entries.map((entry) => (
+                      <View key={`j-${entry.id}`} style={styles.card}>
+                        <JournalItem entry={entry} />
+                      </View>
+                    ))}
+                  </View>
+                ));
+              })()
+            : pages.map((page) => {
+                if (page.kind === 'moods') {
+                  return page.entries.map((entry) => (
+                    <View key={`m-${entry.id}`} style={styles.card}>
+                      <MoodItem entry={entry} />
+                    </View>
+                  ));
+                }
+                if (page.kind === 'gratitude') {
+                  return page.entries.map((entry) => (
+                    <View key={`g-${entry.id}`} style={styles.card}>
+                      <GratitudeItem entry={entry} />
+                    </View>
+                  ));
+                }
+                return null;
+              })}
           {query.hasNextPage ? (
             <Pressable
               accessibilityRole="button"
@@ -283,6 +311,8 @@ const styles = StyleSheet.create({
   webLinkText: { fontFamily: customerFonts.semibold, fontSize: 12.5, color: brand.plum },
 
   list: { gap: 10 },
+  monthBlock: { gap: 8 },
+  monthLabel: { fontFamily: customerFonts.bold, fontSize: 14, color: brand.ink, marginTop: 4 },
   card: {
     backgroundColor: brand.white,
     borderRadius: 14,

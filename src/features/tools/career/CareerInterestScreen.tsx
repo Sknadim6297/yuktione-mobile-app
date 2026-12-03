@@ -421,25 +421,30 @@ export function CareerInterestScreen() {
           <View style={styles.scaleStack}>
             {options.scale.map((opt) => {
               const selected = answers[currentQuestion.id] === opt.value;
+              const accent = opt.color || toolPalette.teal;
               return (
                 <PressableScale
                   key={opt.value}
                   accessibilityRole="radio"
                   accessibilityState={{ selected }}
-                  accessibilityLabel={`${opt.label}, ${opt.value}`}
+                  accessibilityLabel={opt.label}
                   onPress={() => selectAnswer(opt.value)}
-                  style={[styles.scaleCard, selected && styles.scaleCardOn]}
+                  style={[
+                    styles.scaleCard,
+                    { borderColor: accent, backgroundColor: `${accent}14` },
+                    selected && { backgroundColor: accent, borderColor: accent },
+                  ]}
                 >
-                  <Text style={styles.scaleEmoji}>{opt.emoji}</Text>
+                  <View style={[styles.scaleSwatch, { backgroundColor: selected ? '#fff' : accent }]} />
+                  <Text style={[styles.scaleEmoji, selected && styles.scaleEmojiOn]}>
+                    {opt.emoji || '●'}
+                  </Text>
                   <View style={styles.grow}>
-                    <Text style={[styles.scaleLabel, selected && styles.scaleLabelOn]}>
+                    <Text style={[styles.scaleLabel, selected && styles.scaleLabelOnSelected]}>
                       {opt.label}
                     </Text>
-                    <Text style={styles.scaleValue}>{opt.value}</Text>
                   </View>
-                  {selected ? (
-                    <Ionicons name="checkmark-circle" size={22} color={toolPalette.teal} />
-                  ) : null}
+                  {selected ? <Ionicons name="checkmark-circle" size={22} color="#fff" /> : null}
                 </PressableScale>
               );
             })}
@@ -894,15 +899,15 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 14,
     borderRadius: 16,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: toolPalette.line,
     backgroundColor: toolPalette.white,
   },
-  scaleCardOn: { borderColor: toolPalette.teal, backgroundColor: toolPalette.mint },
+  scaleSwatch: { width: 16, height: 16, borderRadius: 999 },
   scaleEmoji: { fontSize: 22 },
+  scaleEmojiOn: { color: '#fff' },
   scaleLabel: { fontFamily: customerFonts.semibold, fontSize: 15, color: toolPalette.navy },
-  scaleLabelOn: { color: toolPalette.tealDark },
-  scaleValue: { fontFamily: customerFonts.medium, fontSize: 12, color: toolPalette.muted },
+  scaleLabelOnSelected: { color: '#fff' },
 
   navRow: { flexDirection: 'row', gap: 10, alignItems: 'center' },
   secondaryBtn: {

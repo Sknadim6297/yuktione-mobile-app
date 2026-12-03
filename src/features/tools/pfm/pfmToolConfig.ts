@@ -289,9 +289,10 @@ const FIELDS: Record<PfmWebsiteSlug, PfmFieldDef[]> = {
 
 const RESULT_METRICS: Record<PfmWebsiteSlug, PfmResultMetric[]> = {
   'monthly-money-planner': [
-    { key: 'free_cash', label: 'Free cash', format: 'inr' },
+    { key: 'monthly_income', label: 'Income', format: 'inr' },
+    { key: 'total_outflow', label: 'Cash outflow', format: 'inr' },
     { key: 'savings_rate_percent', label: 'Savings rate', format: 'percent' },
-    { key: 'total_expenses', label: 'Total expenses', format: 'inr' },
+    { key: 'free_cash', label: 'Free cash', format: 'inr' },
     { key: 'health_label', label: 'Money health', format: 'text' },
   ],
   'net-worth-calculator': [

@@ -33,10 +33,13 @@ export type MyBooking = {
     specialization: string | null;
     photo_url: string | null;
   } | null;
-  sessions: { id: number; date: string | null; time_slot: string; status: string }[];
+  meeting_link: string | null;
+  reschedule_count: number;
+  reschedules_remaining: number;
+  sessions: { id: number; date: string | null; time_slot: string; status: string; meeting_link: string | null }[];
   sessions_total: number;
   sessions_completed: number;
-  next_session: { date: string | null; time_slot: string | null } | null;
+  next_session: { date: string | null; time_slot: string | null; meeting_link?: string | null } | null;
 };
 
 export type BookingScope = 'upcoming' | 'past' | 'all';
@@ -81,6 +84,18 @@ export type JournalEntry = {
   title: string | null;
   excerpt: string;
   written_at: string;
+  month_key?: string;
+  month_label?: string;
+  body?: string;
+};
+
+export type JournalEntriesPage = {
+  range: ActivityRange;
+  filters: { q: string | null; month: string | null; prompt: string | null };
+  months: string[];
+  groups: { key: string; label: string; entries: JournalEntry[] }[];
+  entries: JournalEntry[];
+  meta: PageMeta;
 };
 
 export type GratitudeEntry = {
@@ -136,9 +151,15 @@ export async function fetchMyBookings(params: {
   scope: BookingScope;
   page?: number;
   perPage?: number;
+  bookingId?: number;
 }): Promise<MyBookingsPage> {
   const result = await apiClient.get<MyBookingsPage & { status: string }>(
-    `/my/bookings${query({ scope: params.scope, page: params.page, per_page: params.perPage })}`,
+    `/my/bookings${query({
+      scope: params.scope,
+      page: params.page,
+      per_page: params.perPage,
+      booking_id: params.bookingId,
+    })}`,
   );
   if (!result.ok) fail(result);
   return result.data;
@@ -168,8 +189,40 @@ async function fetchEntries<T>(
 export const fetchMoodEntries = (params: { from: string; to: string; page?: number; perPage?: number }) =>
   fetchEntries<MoodEntry>('/my/mood-checkins', params);
 
-export const fetchJournalEntries = (params: { from: string; to: string; page?: number; perPage?: number }) =>
-  fetchEntries<JournalEntry>('/my/journal-entries', params);
+export async function fetchJournalEntries(params: {
+  from: string;
+  to: string;
+  page?: number;
+  perPage?: number;
+  q?: string;
+  month?: string;
+  prompt?: string;
+}): Promise<JournalEntriesPage> {
+  const result = await apiClient.get<JournalEntriesPage & { status: string }>(
+    `/my/journal-entries${query({
+      from: params.from,
+      to: params.to,
+      page: params.page,
+      per_page: params.perPage,
+      q: params.q,
+      month: params.month,
+      prompt: params.prompt,
+    })}`,
+  );
+  if (!result.ok) fail(result);
+  return {
+    ...result.data,
+    filters: result.data.filters ?? { q: null, month: null, prompt: null },
+    months: result.data.months ?? [],
+    groups: result.data.groups ?? [],
+  };
+}
+
+export async function fetchJournalEntry(id: number): Promise<JournalEntry> {
+  const result = await apiClient.get<{ status: string; entry: JournalEntry }>(`/my/journal-entries/${id}`);
+  if (!result.ok) fail(result);
+  return result.data.entry;
+}
 
 export const fetchGratitudeEntries = (params: { from: string; to: string; page?: number; perPage?: number }) =>
   fetchEntries<GratitudeEntry>('/my/gratitude-entries', params);
