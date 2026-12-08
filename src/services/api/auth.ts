@@ -170,6 +170,12 @@ export async function requestPasswordReset(email: string): Promise<
   if (!result.ok) {
     return { ok: false, message: messageFromResult(result) };
   }
+  if (result.data.status !== 'success') {
+    return {
+      ok: false,
+      message: result.data.message ?? "We couldn't send the reset email right now. Please try again in a moment.",
+    };
+  }
   return {
     ok: true,
     message: result.data.message ?? 'If an account exists, reset instructions were sent.',

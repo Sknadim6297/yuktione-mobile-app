@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatInr, formatWeekdayDate } from '@/features/customer/content';
@@ -51,11 +51,10 @@ function AccountBookingCard({
   onCancelled: () => void;
 }) {
   const [busy, setBusy] = useState(false);
-  const expertName = booking.professional?.name ?? 'YuktiOne professional';
+  const expertName = booking.professional?.name ?? 'Specialist not assigned';
   const when = booking.next_session ?? { date: booking.booking_date, time_slot: booking.time_slot };
-  const service = [booking.service_name, humanize(booking.plan_type), humanize(booking.session_type)]
-    .filter(Boolean)
-    .join(' · ');
+  const subject = [booking.service_name, booking.sub_service_name].filter(Boolean).join(' · ');
+  const bookingType = [humanize(booking.session_type), humanize(booking.plan_type)].filter(Boolean).join(' · ');
   const payment = humanize(booking.payment_status ?? booking.paid_status);
 
   const requestCancel = () => {
@@ -86,6 +85,7 @@ function AccountBookingCard({
       <View style={styles.bookingTop}>
         <Avatar name={expertName} uri={booking.professional?.photo_url} size={44} />
         <View style={styles.bookingWho}>
+          <Text style={styles.subject} numberOfLines={2}>{subject || 'Booking'}</Text>
           <Text style={myspace.strong} numberOfLines={1}>{expertName}</Text>
           {booking.professional?.specialization ? (
             <Text style={myspace.meta} numberOfLines={1}>{booking.professional.specialization}</Text>
@@ -93,13 +93,7 @@ function AccountBookingCard({
         </View>
         <Badge label={humanize(booking.status) ?? 'Unknown'} tone={booking.status_tone} />
       </View>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => router.push({ pathname: '/account/booking/[id]', params: { id: String(booking.id) } })}
-      >
-        <Text style={styles.detailLink}>View details</Text>
-      </Pressable>
-      {service ? <Text style={myspace.body}>{service}</Text> : null}
+      <View style={styles.bookingMeta}>
       {when.date || when.time_slot ? (
         <View style={styles.line}>
           <Ionicons name="calendar-outline" size={15} color={customer.teal} />
@@ -109,6 +103,13 @@ function AccountBookingCard({
           </Text>
         </View>
       ) : null}
+      {bookingType ? (
+        <View style={styles.line}>
+          <Ionicons name="videocam-outline" size={15} color={customer.teal} />
+          <Text style={styles.lineText}>{bookingType}</Text>
+        </View>
+      ) : null}
+      </View>
       {booking.sessions_total > 1 ? (
         <View style={styles.line}>
           <Ionicons name="layers-outline" size={15} color={customer.teal} />
@@ -117,12 +118,19 @@ function AccountBookingCard({
           </Text>
         </View>
       ) : null}
-      <View style={styles.payRow}>
+      <View style={styles.bookingActions}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push({ pathname: '/account/booking/[id]', params: { id: String(booking.id) } })}
+          style={styles.detailButton}
+        >
+          <Text style={styles.detailLink}>View details</Text>
+        </Pressable>
         <Text style={styles.amount}>
           {booking.amount !== null ? formatInr(booking.amount) : 'Amount not recorded'}
         </Text>
-        {payment ? <Badge label={`Payment: ${payment}`} tone={paymentTone(booking.payment_status)} /> : null}
       </View>
+      {payment ? <Badge label={`Payment: ${payment}`} tone={paymentTone(booking.payment_status)} /> : null}
       {canCancel ? (
         <Pressable
           accessibilityRole="button"
@@ -145,10 +153,24 @@ function AccountBookingCard({
 export function AccountBookings() {
   const { enabled } = useAccountScope();
   const [scope, setScope] = useState<'upcoming' | 'past'>('upcoming');
+  const loadMoreInFlight = useRef(false);
   const query = useMyBookings(scope);
   const pages = query.data?.pages ?? [];
-  const bookings = pages.flatMap((page) => page.bookings);
+  const seenBookingIds = new Set<number>();
+  const bookings = pages.flatMap((page) => page.bookings).filter((booking) => {
+    if (seenBookingIds.has(booking.id)) return false;
+    seenBookingIds.add(booking.id);
+    return true;
+  });
   const counts = pages[0]?.counts;
+
+  const loadMore = () => {
+    if (!query.hasNextPage || query.isFetchingNextPage || loadMoreInFlight.current) return;
+    loadMoreInFlight.current = true;
+    void query.fetchNextPage().finally(() => {
+      loadMoreInFlight.current = false;
+    });
+  };
 
   if (!enabled) {
     return (
@@ -214,8 +236,8 @@ export function AccountBookings() {
           {query.hasNextPage ? (
             <Pressable
               accessibilityRole="button"
-              onPress={() => void query.fetchNextPage()}
-              disabled={query.isFetchingNextPage}
+              onPress={loadMore}
+              disabled={query.isFetchingNextPage || loadMoreInFlight.current}
               style={styles.more}
             >
               {query.isFetchingNextPage ? (
@@ -237,20 +259,22 @@ export function AccountBookings() {
 const styles = StyleSheet.create({
   loader: { paddingVertical: 16 },
   booking: {
-    borderRadius: 16,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: customer.line,
-    backgroundColor: customer.cream,
-    padding: 12,
-    gap: 8,
+    backgroundColor: customer.white,
+    padding: 14,
+    gap: 10,
   },
   bookingTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  bookingWho: { flex: 1, gap: 2 },
+  bookingWho: { flex: 1, minWidth: 0, gap: 2 },
+  subject: { fontFamily: customerFonts.semibold, fontSize: 14, lineHeight: 19, color: customer.navy },
+  bookingMeta: { gap: 7 },
   badge: { borderRadius: 8, paddingHorizontal: 9, paddingVertical: 4, alignSelf: 'flex-start' },
   badgeText: { fontFamily: customerFonts.semibold, fontSize: 11 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   lineText: { flex: 1, fontFamily: customerFonts.medium, fontSize: 13, color: customer.navy },
-  payRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  bookingActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: customer.line, paddingTop: 8 },
   amount: { fontFamily: customerFonts.semibold, fontSize: 14, color: customer.navy },
   more: {
     alignItems: 'center',
@@ -270,4 +294,5 @@ const styles = StyleSheet.create({
   },
   cancelText: { fontFamily: customerFonts.semibold, fontSize: 13, color: customer.danger },
   detailLink: { fontFamily: customerFonts.semibold, fontSize: 14, color: customer.tealDark },
+  detailButton: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 2 },
 });

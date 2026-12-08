@@ -190,6 +190,12 @@ export type ApiExpertCategory = {
   image_url?: string | null;
 };
 
+export type ApiExpertSpecializationCategory = {
+  slug: string;
+  label: string;
+  count: number;
+};
+
 export type ApiExpertsMeta = {
   current_page: number;
   per_page: number;
@@ -202,6 +208,8 @@ export async function fetchExperts(params?: {
   specialty?: string;
   /** ApiExpertCategory slug, filtered with the website's category rules. */
   category?: string;
+  /** Exact profile-specialization slug from the website's live expert filters. */
+  specialization?: string;
   featured?: boolean;
   limit?: number;
   page?: number;
@@ -211,6 +219,7 @@ export async function fetchExperts(params?: {
       experts: ApiExpert[];
       categories: ApiExpertCategory[];
       homepageCategories: ApiHomepageCategory[];
+      specializationCategories: ApiExpertSpecializationCategory[];
       /** Website experience filter buckets, key → label (e.g. "2-4" → "2–4 years"). */
       experienceBuckets: Record<string, string>;
       /** Filtered total and paging; null for `featured` requests. */
@@ -222,6 +231,7 @@ export async function fetchExperts(params?: {
   if (params?.q) search.set('q', params.q);
   if (params?.specialty) search.set('specialty', params.specialty);
   if (params?.category) search.set('category', params.category);
+  if (params?.specialization) search.set('specialization', params.specialization);
   if (params?.featured) search.set('featured', '1');
   if (params?.limit) search.set('limit', String(params.limit));
   if (params?.page) search.set('page', String(params.page));
@@ -231,6 +241,7 @@ export async function fetchExperts(params?: {
     experts: ApiExpert[];
     categories?: ApiExpertCategory[];
     homepage_categories?: ApiHomepageCategory[];
+    specialization_categories?: ApiExpertSpecializationCategory[];
     experience_buckets?: Record<string, string>;
     meta?: ApiExpertsMeta | null;
   }>(`/experts${qs ? `?${qs}` : ''}`, false, 'v1');
@@ -240,6 +251,7 @@ export async function fetchExperts(params?: {
     experts: result.data.experts ?? [],
     categories: result.data.categories ?? [],
     homepageCategories: result.data.homepage_categories ?? [],
+    specializationCategories: result.data.specialization_categories ?? [],
     experienceBuckets: result.data.experience_buckets ?? {},
     meta: result.data.meta ?? null,
   };

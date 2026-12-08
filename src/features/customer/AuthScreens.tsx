@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AuthShell, FormInput, PrimaryButton } from '@/components/brand';
@@ -32,7 +32,12 @@ function goBackToAuth() {
   else router.replace('/auth');
 }
 
-type Notice = { tone: 'error' | 'info'; message: string; action?: { label: string; onPress: () => void } };
+type Notice = {
+  tone: 'error' | 'info';
+  message: string;
+  action?: { label: string; onPress: () => void };
+  cancelAction?: { label: string; onPress: () => void };
+};
 
 export function SignInScreen() {
   const [email, setEmail] = useState('');
@@ -41,8 +46,11 @@ export function SignInScreen() {
   const [passwordError, setPasswordError] = useState<string>();
   const [notice, setNotice] = useState<Notice>();
   const [busy, setBusy] = useState(false);
+  const loginRequestInFlight = useRef(false);
 
   const attempt = async (forceLogin: boolean) => {
+    if (loginRequestInFlight.current) return;
+    loginRequestInFlight.current = true;
     setBusy(true);
     setNotice(undefined);
     try {
@@ -63,6 +71,7 @@ export function SignInScreen() {
           tone: 'info',
           message: outcome.message,
           action: { label: 'Log out other devices and continue', onPress: () => void attempt(true) },
+          cancelAction: { label: 'Cancel', onPress: () => setNotice(undefined) },
         });
         return;
       }
@@ -71,6 +80,7 @@ export function SignInScreen() {
     } catch {
       setNotice({ tone: 'error', message: 'Something went wrong while signing in. Please try again.' });
     } finally {
+      loginRequestInFlight.current = false;
       setBusy(false);
     }
   };
@@ -167,7 +177,14 @@ export function SignInScreen() {
         <Text style={styles.forgot}>Forgot password?</Text>
       </Pressable>
 
-      {notice ? <AuthNotice tone={notice.tone} message={notice.message} action={notice.action} /> : null}
+      {notice ? (
+        <AuthNotice
+          tone={notice.tone}
+          message={notice.message}
+          action={notice.action}
+          cancelAction={notice.cancelAction}
+        />
+      ) : null}
 
       <PrimaryButton label="Sign in" icon="arrow-forward" iconPosition="end" onPress={submit} loading={busy} />
     </AuthShell>
@@ -374,13 +391,25 @@ export function SignUpScreen() {
 }
 
 export function ForgotPasswordScreen() {
+  const resendCooldownDuration = 60;
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState<string>();
   const [result, setResult] = useState<{ ok: boolean; message: string }>();
   const [busy, setBusy] = useState(false);
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
+  const [cooldownEmail, setCooldownEmail] = useState<string>();
+
+  useEffect(() => {
+    if (cooldownSeconds <= 0) return;
+    const timer = setTimeout(() => {
+      setCooldownSeconds((remaining) => Math.max(0, remaining - 1));
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [cooldownSeconds]);
 
   const submit = () => {
-    if (busy) return;
+    const normalizedEmail = email.trim().toLowerCase();
+    if (busy || (cooldownSeconds > 0 && normalizedEmail === cooldownEmail)) return;
     const identity = validateAuthIdentifier(email);
     if (!identity.ok || identity.kind !== 'email') {
       setEmailError('Enter the email address on your account.');
@@ -393,7 +422,13 @@ export function ForgotPasswordScreen() {
     setBusy(true);
     setResult(undefined);
     void requestPasswordReset(identity.normalized)
-      .then((response) => setResult({ ok: response.ok, message: response.message }))
+      .then((response) => {
+        setResult({ ok: response.ok, message: response.message });
+        if (response.ok) {
+          setCooldownEmail(identity.normalized);
+          setCooldownSeconds(resendCooldownDuration);
+        }
+      })
       .catch(() => setResult({ ok: false, message: 'Something went wrong. Please try again.' }))
       .finally(() => setBusy(false));
   };
@@ -402,8 +437,8 @@ export function ForgotPasswordScreen() {
     <AuthShell
       onBack={goBackToAuth}
       badge="Account recovery"
-      title="Forgot password"
-      lead="Enter the email on your account and we'll send a secure reset link"
+      title="Forgot password?"
+      lead="Enter your registered email address and we'll send you a password reset link."
       footer={<AuthSwitch prompt="Remembered it?" action="Back to sign in" onPress={() => router.replace('/auth')} />}
     >
       <FormInput
@@ -413,7 +448,7 @@ export function ForgotPasswordScreen() {
         onChangeText={(value) => {
           setEmail(value);
           setEmailError(undefined);
-          if (result && !result.ok) setResult(undefined);
+          if (result) setResult(undefined);
         }}
         error={emailError}
         placeholder="you@example.com"
@@ -427,10 +462,13 @@ export function ForgotPasswordScreen() {
       />
       {result ? <AuthNotice tone={result.ok ? 'success' : 'error'} message={result.message} /> : null}
       <PrimaryButton
-        label={result?.ok ? 'Send again' : 'Send reset link'}
+        label={cooldownSeconds > 0 && email.trim().toLowerCase() === cooldownEmail
+          ? `Send again in ${cooldownSeconds}s`
+          : result?.ok ? 'Send again' : 'Send Password Reset Link'}
         icon="mail-outline"
         onPress={submit}
         loading={busy}
+        disabled={cooldownSeconds > 0 && email.trim().toLowerCase() === cooldownEmail}
       />
       {busy ? <Text style={styles.busyHint}>Sending the email. This can take a few seconds.</Text> : null}
     </AuthShell>

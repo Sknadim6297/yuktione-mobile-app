@@ -45,7 +45,7 @@ import {
   type ExpertFilters,
   type ExpertSort,
 } from '@/features/experts/expertsDirectory';
-import type { ApiExpert, ApiExpertCategory } from '@/services/api/catalog';
+import type { ApiExpert, ApiExpertSpecializationCategory } from '@/services/api/catalog';
 import { resolveImageUrl } from '@/services/media/imageUrl';
 import { brand, customer, customerFonts } from '@/theme';
 
@@ -75,30 +75,29 @@ export function ExpertsDirectoryScreen() {
   const columns = content >= 720 ? 2 : 1;
   const cardWidth = Math.floor((content - GAP * (columns - 1)) / columns);
 
-  const params = useLocalSearchParams<{ category?: string; q?: string }>();
+  const params = useLocalSearchParams<{ category?: string; specialization?: string; q?: string }>();
   const [text, setText] = useState(param(params.q));
   const [category, setCategory] = useState(param(params.category));
+  const [specialization, setSpecialization] = useState(param(params.specialization));
   const [filters, setFilters] = useState<ExpertFilters>(DEFAULT_FILTERS);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
-  const routeKey = `${param(params.category)}\u0000${param(params.q)}`;
+  const routeKey = `${param(params.category)}\u0000${param(params.specialization)}\u0000${param(params.q)}`;
   const [seenRouteKey, setSeenRouteKey] = useState(routeKey);
   if (routeKey !== seenRouteKey) {
     setSeenRouteKey(routeKey);
-    if (params.category !== undefined) setCategory(param(params.category));
-    if (params.q !== undefined) setText(param(params.q));
+    setCategory(param(params.category));
+    setSpecialization(param(params.specialization));
+    setText(param(params.q));
   }
 
   const query = useDebouncedValue(normaliseQuery(text));
-  const directory = useExpertsDirectory(query, category);
+  const directory = useExpertsDirectory(query, category, specialization);
   const { data, hasNextPage, isFetchingNextPage, fetchNextPage } = directory;
   const firstPage = data?.pages[0];
 
-  const categories = useMemo(() => {
-    const homepage = firstPage?.homepageCategories ?? [];
-    return homepage.length > 0 ? homepage : (firstPage?.categories ?? []);
-  }, [firstPage]);
+  const categories = useMemo(() => firstPage?.specializationCategories ?? [], [firstPage]);
   const buckets = useMemo(() => firstPage?.experienceBuckets ?? {}, [firstPage]);
   const loaded = useMemo(() => {
     const seen = new Set<number>();
@@ -120,12 +119,14 @@ export function ExpertsDirectoryScreen() {
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
   const typing = normaliseQuery(text) !== query;
   const updating = typing || (directory.isFetching && directory.isPlaceholderData);
-  const categoryLabel = categories.find((item) => item.slug === category)?.label;
+  const categoryLabel = categories.find((item) => item.slug === specialization)?.label
+    ?? firstPage?.categories.find((item) => item.slug === category)?.label;
 
   const clearSearch = useCallback(() => setText(''), []);
   const resetAll = useCallback(() => {
     setText('');
     setCategory('');
+    setSpecialization('');
     setFilters(DEFAULT_FILTERS);
   }, []);
 
@@ -156,7 +157,15 @@ export function ExpertsDirectoryScreen() {
         <>
           <ExpertSearch value={text} onChange={setText} busy={updating && Boolean(text)} />
           {categories.length ? (
-            <CategoryChips categories={categories} selected={category} onSelect={setCategory} side={side} />
+            <CategoryChips
+              categories={categories}
+              selected={specialization}
+              onSelect={(slug) => {
+                setSpecialization(slug);
+                setCategory('');
+              }}
+              side={side}
+            />
           ) : null}
           {data ? (
             <View style={styles.toolbar}>
@@ -219,15 +228,22 @@ export function ExpertsDirectoryScreen() {
         title="No matching experts"
         body={`No experts match “${query}”${categoryLabel ? ` in ${categoryLabel}` : ''}. Try fewer characters or clear the search.`}
         primary={{ label: 'Clear search', onPress: clearSearch }}
-        secondary={category ? { label: 'Search all categories', onPress: () => setCategory('') } : undefined}
+        secondary={category || specialization ? {
+          label: 'Search all categories',
+          onPress: () => {
+            setCategory('');
+            setSpecialization('');
+          },
+        } : undefined}
       />
     );
-  } else if (category) {
+  } else if (category || specialization) {
+    const emptyCategoryLabel = categoryLabel ?? (specialization.replace(/-/g, ' ') || 'category');
     empty = (
       <StatePanel
         icon="people-outline"
-        title={`No ${categoryLabel ?? 'category'} experts yet`}
-        body="No accepted experts are listed in this category right now. Try another category."
+        title={`No ${emptyCategoryLabel} experts yet`}
+        body="No accepted experts currently match this specialist category. Try another category."
         primary={{ label: 'View all experts', onPress: resetAll }}
       />
     );
@@ -333,7 +349,7 @@ const CategoryChips = memo(function CategoryChips({
   onSelect,
   side,
 }: {
-  categories: ApiExpertCategory[];
+  categories: ApiExpertSpecializationCategory[];
   selected: string;
   onSelect: (slug: string) => void;
   side: number;

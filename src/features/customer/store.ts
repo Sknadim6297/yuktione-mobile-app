@@ -93,25 +93,6 @@ export type CustomerState = {
   waterCups: number;
 };
 
-function previewMoodHistory(): MoodPoint[] {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const scores: { mood: MoodId; score: number }[] = [
-    { mood: 'okay', score: 6 },
-    { mood: 'calm', score: 7 },
-    { mood: 'low', score: 5 },
-    { mood: 'okay', score: 6 },
-    { mood: 'calm', score: 7.5 },
-    { mood: 'okay', score: 6.5 },
-    { mood: 'calm', score: 8 },
-  ];
-  return scores.map((point, index) => ({
-    date: toIsoDate(addDays(today, index - 6)),
-    mood: point.mood,
-    score: point.score,
-  }));
-}
-
 function previewBookings(): Booking[] {
   const today = new Date();
   const tomorrow = addDays(today, 1);
@@ -154,7 +135,7 @@ function previewState(): CustomerState {
       email: '',
       source: 'preview',
     },
-    moodHistory: previewMoodHistory(),
+    moodHistory: [],
     bookings: previewBookings(),
     enrollments: [
       {
@@ -173,11 +154,7 @@ function previewState(): CustomerState {
         icon: 'flower-outline',
       },
     ],
-    activities: [
-      { id: 'a1', title: 'Mood Check-in', detail: 'You felt Calm today.', at: 'Today, 9:30 AM' },
-      { id: 'a2', title: 'Gratitude Journal', detail: "Added 3 things you're grateful for.", at: 'Yesterday, 10:15 PM' },
-      { id: 'a3', title: 'Programme Progress', detail: '7-Day Stress Relief — Day 3 completed.', at: 'Yesterday, 8:00 PM' },
-    ],
+    activities: [],
     journal: [],
     savedToolIds: ['mood-check-in', 'journal', 'gratitude'],
     favouriteExpertIds: [],

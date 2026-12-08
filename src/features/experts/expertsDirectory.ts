@@ -8,6 +8,8 @@ import {
   fetchExperts,
   type ApiExpert,
   type ApiExpertCategory,
+  type ApiExpertSpecializationCategory,
+  type ApiHomepageCategory,
   type ApiExpertsMeta,
 } from '@/services/api/catalog';
 
@@ -49,7 +51,8 @@ export function useDebouncedValue<T>(value: T, delay = SEARCH_DEBOUNCE_MS): T {
 type DirectoryPage = {
   experts: ApiExpert[];
   categories: ApiExpertCategory[];
-  homepageCategories: ApiExpertCategory[];
+  homepageCategories: ApiHomepageCategory[];
+  specializationCategories: ApiExpertSpecializationCategory[];
   experienceBuckets: Record<string, string>;
   meta: ApiExpertsMeta | null;
 };
@@ -58,13 +61,14 @@ type DirectoryPage = {
  * Pages of one (search, category) pair. React Query dedupes identical keys and only
  * the response for the current key is rendered, so slower stale responses never win.
  */
-export function useExpertsDirectory(query: string, category: string) {
+export function useExpertsDirectory(query: string, category: string, specialization = '') {
   return useInfiniteQuery({
-    queryKey: ['v1', 'experts', 'directory', query, category],
+    queryKey: ['v1', 'experts', 'directory', query, category, specialization],
     queryFn: async ({ pageParam }): Promise<DirectoryPage> => {
       const result = await fetchExperts({
         q: query || undefined,
         category: category || undefined,
+        specialization: specialization || undefined,
         limit: EXPERTS_PAGE_SIZE,
         page: pageParam,
       });
@@ -73,6 +77,7 @@ export function useExpertsDirectory(query: string, category: string) {
         experts: result.experts,
         categories: result.categories,
         homepageCategories: result.homepageCategories,
+        specializationCategories: result.specializationCategories,
         experienceBuckets: result.experienceBuckets,
         meta: result.meta,
       };

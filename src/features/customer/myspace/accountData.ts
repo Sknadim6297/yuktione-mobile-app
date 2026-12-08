@@ -126,7 +126,7 @@ export function useMyBookings(scope: BookingScope) {
   const { userId, enabled } = useAccountScope();
   return useInfiniteQuery({
     queryKey: ['v1', 'my', userId, 'bookings', scope],
-    queryFn: ({ pageParam }) => guarded(() => fetchMyBookings({ scope, page: pageParam, perPage: 10 })),
+    queryFn: ({ pageParam }) => guarded(() => fetchMyBookings({ scope, page: pageParam, perPage: 20 })),
     initialPageParam: 1,
     getNextPageParam: (last) =>
       last.meta.current_page < last.meta.last_page ? last.meta.current_page + 1 : undefined,
@@ -224,25 +224,17 @@ type HistoryPage =
   | { kind: 'journal'; entries: JournalEntry[]; meta: PageMeta }
   | { kind: 'gratitude'; entries: GratitudeEntry[]; meta: PageMeta };
 
-/** The API accepts at most 366 days per request. */
-export const HISTORY_DAYS = 366;
-
 /**
- * Newest-first saved entries for one psychology tool. The key's 4th segment matches
+ * Newest-first all-time saved entries for one psychology tool. The key's 4th segment matches
  * useSaveEntry's invalidation set, so a new save refreshes this list too.
  */
 export function useToolHistory(kind: HistoryKind, perPage = 15) {
   const { userId, enabled } = useAccountScope();
-  const now = new Date();
-  const range = {
-    from: indiaDate(new Date(now.getTime() - (HISTORY_DAYS - 1) * 86_400_000)),
-    to: indiaDate(now),
-  };
   return useInfiniteQuery({
-    queryKey: ['v1', 'my', userId, kind, 'history', range.from, range.to, perPage],
+    queryKey: ['v1', 'my', userId, kind, 'history', 'all-time', perPage],
     queryFn: ({ pageParam }): Promise<HistoryPage> =>
       guarded(async () => {
-        const params = { ...range, page: pageParam, perPage };
+        const params = { allTime: true, page: pageParam, perPage };
         if (kind === 'moods') {
           const result = await fetchMoodEntries(params);
           return { kind, entries: result.entries, meta: result.meta };
@@ -265,21 +257,16 @@ export function useToolHistory(kind: HistoryKind, perPage = 15) {
 /** Journal history with optional month / prompt / search filters matching the website. */
 export function useJournalHistory(filters: { q?: string; month?: string; prompt?: string } = {}, perPage = 20) {
   const { userId, enabled } = useAccountScope();
-  const now = new Date();
-  const range = {
-    from: indiaDate(new Date(now.getTime() - (HISTORY_DAYS - 1) * 86_400_000)),
-    to: indiaDate(now),
-  };
   const q = filters.q?.trim() || undefined;
   const month = filters.month || undefined;
   const prompt = filters.prompt || undefined;
 
   return useInfiniteQuery({
-    queryKey: ['v1', 'my', userId, 'journal', 'history', range.from, range.to, perPage, q, month, prompt],
+    queryKey: ['v1', 'my', userId, 'journal', 'history', 'all-time', perPage, q, month, prompt],
     queryFn: ({ pageParam }) =>
       guarded(() =>
         fetchJournalEntries({
-          ...range,
+          allTime: true,
           page: pageParam,
           perPage,
           q,
@@ -301,6 +288,7 @@ export function useJournalEntry(id: number | null) {
     queryKey: ['v1', 'my', userId, 'journal', 'entry', id],
     queryFn: () => guarded(() => fetchJournalEntry(id as number)),
     enabled: enabled && id != null,
+    staleTime: 0,
     retry,
   });
 }

@@ -16,10 +16,12 @@ export function AuthNotice({
   tone,
   message,
   action,
+  cancelAction,
 }: {
   tone: NoticeTone;
   message: string;
   action?: { label: string; onPress: () => void };
+  cancelAction?: { label: string; onPress: () => void };
 }) {
   const palette = TONES[tone];
   return (
@@ -31,10 +33,19 @@ export function AuthNotice({
       <Ionicons name={palette.icon} size={18} color={palette.color} style={styles.noticeIcon} />
       <View style={styles.noticeBody}>
         <Text style={[styles.noticeText, { color: palette.color }]}>{message}</Text>
-        {action ? (
-          <Pressable accessibilityRole="button" onPress={action.onPress} hitSlop={8}>
-            <Text style={[styles.noticeAction, { color: palette.color }]}>{action.label}</Text>
-          </Pressable>
+        {action || cancelAction ? (
+          <View style={styles.noticeActions}>
+            {action ? (
+              <Pressable accessibilityRole="button" onPress={action.onPress} hitSlop={8}>
+                <Text style={[styles.noticeAction, { color: palette.color }]}>{action.label}</Text>
+              </Pressable>
+            ) : null}
+            {cancelAction ? (
+              <Pressable accessibilityRole="button" onPress={cancelAction.onPress} hitSlop={8}>
+                <Text style={styles.noticeCancel}>{cancelAction.label}</Text>
+              </Pressable>
+            ) : null}
+          </View>
         ) : null}
       </View>
     </View>
@@ -105,7 +116,9 @@ const styles = StyleSheet.create({
   noticeIcon: { marginTop: 1 },
   noticeBody: { flex: 1, minWidth: 0 },
   noticeText: { fontFamily: customerFonts.medium, fontSize: 13, lineHeight: 18 },
-  noticeAction: { fontFamily: customerFonts.semibold, fontSize: 13, marginTop: 6, textDecorationLine: 'underline' },
+  noticeActions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 4, marginTop: 6 },
+  noticeAction: { fontFamily: customerFonts.semibold, fontSize: 13, textDecorationLine: 'underline' },
+  noticeCancel: { fontFamily: customerFonts.medium, fontSize: 13, color: brand.grey, textDecorationLine: 'underline' },
 
   steps: { flexDirection: 'row' },
   step: { flex: 1, alignItems: 'center', gap: 6 },

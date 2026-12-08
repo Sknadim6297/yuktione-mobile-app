@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -28,7 +28,6 @@ import {
   formatStamp,
   newCompletionKey,
   useAccountScope,
-  useJournalEntry,
   useJournalHistory,
   usePsychologyOptions,
   useSaveEntry,
@@ -90,7 +89,6 @@ export function JournalScreen() {
   const [historyMode, setHistoryMode] = useState<HistoryMode>('all');
   const [historyMonth, setHistoryMonth] = useState<string | undefined>();
   const [historyPrompt, setHistoryPrompt] = useState<string | undefined>();
-  const [selectedEntryId, setSelectedEntryId] = useState<number | null>(null);
 
   const history = useJournalHistory(
     {
@@ -99,7 +97,6 @@ export function JournalScreen() {
     },
     20,
   );
-  const selectedEntry = useJournalEntry(selectedEntryId);
 
   const config = options.data?.journal;
   const selected = useMemo(
@@ -108,7 +105,7 @@ export function JournalScreen() {
   );
 
   const dirty = Boolean(title.trim() || body.trim() || prompt);
-  const activeStep: Step = save.data && step !== 'history' ? 'success' : step;
+  const activeStep = step;
 
   const historyEntries = useMemo(
     () => history.data?.pages.flatMap((page) => page.entries) ?? [],
@@ -165,7 +162,7 @@ export function JournalScreen() {
     goBackHome();
   };
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (activeStep === 'welcome') {
         goBackHome();
@@ -187,10 +184,6 @@ export function JournalScreen() {
         return true;
       }
       if (activeStep === 'history') {
-        if (selectedEntryId != null) {
-          setSelectedEntryId(null);
-          return true;
-        }
         setStep('welcome');
         return true;
       }
@@ -201,7 +194,7 @@ export function JournalScreen() {
       return false;
     });
     return () => sub.remove();
-  }, [activeStep, dirty, save.isPending, selectedEntryId]);
+  }, [activeStep, dirty, save.isPending]));
 
   const onSave = () => {
     if (!prompt || !config || save.isPending) return;
@@ -219,6 +212,7 @@ export function JournalScreen() {
         body: trimmed,
       },
       {
+        onSuccess: () => setStep('success'),
         onError: (error) => {
           setErrorMessage(error.message || 'Nothing was saved. You can try again.');
         },
@@ -322,8 +316,8 @@ export function JournalScreen() {
               compact={width < 360}
               showCta
               onStart={() => {
-                save.reset();
-                setStep('prompt');
+                if (save.data) restart();
+                else setStep('prompt');
               }}
               onHistory={() => setStep('history')}
             />
@@ -529,27 +523,7 @@ export function JournalScreen() {
               </View>
             ) : null}
 
-            {selectedEntryId != null ? (
-              <View style={styles.detailCard}>
-                {selectedEntry.isLoading ? (
-                  <ActivityIndicator color={toolPalette.teal} />
-                ) : selectedEntry.isError || !selectedEntry.data ? (
-                  <Text style={styles.empty}>Could not open this entry.</Text>
-                ) : (
-                  <>
-                    <Text style={styles.historyTitle}>
-                      {selectedEntry.data.title?.trim() || 'Untitled entry'}
-                    </Text>
-                    {selectedEntry.data.prompt_label ? (
-                      <Text style={styles.historyMeta}>{selectedEntry.data.prompt_label}</Text>
-                    ) : null}
-                    <Text style={styles.historyDate}>{formatStamp(selectedEntry.data.written_at)}</Text>
-                    <Text style={styles.detailBody}>{selectedEntry.data.body ?? selectedEntry.data.excerpt}</Text>
-                  </>
-                )}
-                <TextLink label="Back to list" onPress={() => setSelectedEntryId(null)} />
-              </View>
-            ) : history.isLoading ? (
+            {history.isLoading ? (
               <ActivityIndicator color={toolPalette.teal} />
             ) : history.isError ? (
               <Text style={styles.empty}>Could not load history. Try again later.</Text>
@@ -564,7 +538,10 @@ export function JournalScreen() {
                       <Text style={styles.monthCount}>{group.entries.length}</Text>
                     </View>
                     {group.entries.map((entry) => (
-                      <HistoryCard key={entry.id} entry={entry} onPress={() => setSelectedEntryId(entry.id)} />
+                      <HistoryCard key={entry.id} entry={entry} onPress={() => router.push({
+                        pathname: '/account/journal-entry',
+                        params: { id: String(entry.id) },
+                      })} />
                     ))}
                   </View>
                 ))}
@@ -586,10 +563,7 @@ export function JournalScreen() {
             )}
             <TextLink
               label="Back"
-              onPress={() => {
-                setSelectedEntryId(null);
-                setStep('welcome');
-              }}
+              onPress={() => setStep('welcome')}
             />
           </FadeInView>
         ) : null}
@@ -1268,16 +1242,6 @@ const styles = StyleSheet.create({
   monthHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   monthLabel: { fontFamily: customerFonts.bold, fontSize: 15, color: toolPalette.navy },
   monthCount: { fontFamily: customerFonts.medium, fontSize: 12, color: toolPalette.muted },
-  detailCard: {
-    gap: 10,
-    padding: 16,
-    borderRadius: 18,
-    backgroundColor: toolPalette.white,
-    borderWidth: 1,
-    borderColor: toolPalette.line,
-    ...shadows.sm,
-  },
-  detailBody: { fontFamily: customerFonts.regular, fontSize: 15, color: toolPalette.body, lineHeight: 22 },
   loadMore: {
     minHeight: 44,
     borderRadius: 14,

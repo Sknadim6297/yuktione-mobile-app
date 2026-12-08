@@ -155,7 +155,7 @@ export function ToolHistoryScreen() {
         <Eyebrow label="Your account" />
         <Text style={styles.title} accessibilityRole="header">Tool history</Text>
         <Text style={styles.lead}>
-          Entries saved from the app or the YuktiOne website, newest first. Showing the last 12 months.
+          All entries saved to your account from the app or YuktiOne website, newest first.
         </Text>
       </View>
 
@@ -237,9 +237,21 @@ export function ToolHistoryScreen() {
                   <View key={key} style={styles.monthBlock}>
                     <Text style={styles.monthLabel}>{group.label}</Text>
                     {group.entries.map((entry) => (
-                      <View key={`j-${entry.id}`} style={styles.card}>
-                        <JournalItem entry={entry} />
-                      </View>
+                      <Pressable
+                        key={`j-${entry.id}`}
+                        accessibilityRole="link"
+                        accessibilityLabel={`Open ${entry.title || entry.prompt_label || 'journal entry'}`}
+                        onPress={() => router.push({
+                          pathname: '/account/journal-entry',
+                          params: { id: String(entry.id) },
+                        })}
+                        style={({ pressed }) => [styles.card, styles.journalCard, pressed && styles.journalCardPressed]}
+                      >
+                        <View style={styles.journalCardContent}>
+                          <JournalItem entry={entry} />
+                        </View>
+                        <Ionicons name="chevron-forward" size={17} color={brand.plum} />
+                      </Pressable>
                     ))}
                   </View>
                 ));
@@ -275,7 +287,7 @@ export function ToolHistoryScreen() {
               )}
             </Pressable>
           ) : (
-            <Text style={styles.end}>That is everything from the last 12 months.</Text>
+            <Text style={styles.end}>That is everything you have saved.</Text>
           )}
         </View>
       )}
@@ -322,6 +334,9 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   itemTitle: { fontFamily: customerFonts.semibold, fontSize: 15, color: brand.ink },
+  journalCard: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  journalCardContent: { flex: 1, minWidth: 0, gap: 6 },
+  journalCardPressed: { backgroundColor: brand.plumSoft },
   itemMeta: { fontFamily: customerFonts.semibold, fontSize: 12.5, color: brand.plum },
   itemBody: { fontFamily: customerFonts.regular, fontSize: 13.5, lineHeight: 20, color: '#3E3E4A' },
   itemTime: { fontFamily: customerFonts.medium, fontSize: 12, color: brand.grey, marginTop: 2 },

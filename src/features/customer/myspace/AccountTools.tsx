@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import {
@@ -11,6 +11,7 @@ import {
 import { Card, EmptyNote, myspace } from '@/features/customer/myspace/parts';
 import { TealButton } from '@/features/customer/ui';
 import {
+  isMoodEmotionValidationError,
   saveGratitudeEntry,
   saveJournalEntry,
   saveMoodCheckin,
@@ -19,10 +20,10 @@ import {
 } from '@/services/api/mySpace';
 import { customer, customerFonts } from '@/theme';
 
-const TONE: Record<MoodTone, { bg: string; ink: string }> = {
-  positive: { bg: customer.green, ink: customer.greenInk },
-  neutral: { bg: customer.gold, ink: customer.goldInk },
-  difficult: { bg: customer.pink, ink: customer.pinkInk },
+const TONE: Record<MoodTone, { ink: string }> = {
+  positive: { ink: customer.greenInk },
+  neutral: { ink: customer.goldInk },
+  difficult: { ink: customer.pinkInk },
 };
 
 export function SignInToSave({ what }: { what: string }) {
@@ -37,7 +38,11 @@ export function SignInToSave({ what }: { what: string }) {
   );
 }
 
-function OptionsGate({ children }: { children: (options: PsychologyOptions) => ReactNode }) {
+function OptionsGate({
+  children,
+}: {
+  children: (options: PsychologyOptions, refresh: () => void, refreshing: boolean) => ReactNode;
+}) {
   const query = usePsychologyOptions();
   if (query.isLoading) return <ActivityIndicator color={customer.teal} style={styles.loader} />;
   if (query.isError || !query.data) {
@@ -51,7 +56,7 @@ function OptionsGate({ children }: { children: (options: PsychologyOptions) => R
       />
     );
   }
-  return <>{children(query.data)}</>;
+  return <>{children(query.data, () => void query.refetch(), query.isFetching)}</>;
 }
 
 function Closed() {
@@ -106,6 +111,7 @@ export function AccountMoodCheckin() {
   const [reflection, setReflection] = useState('');
   const [step, setStep] = useState<'mood' | 'emotions' | 'reflection'>('mood');
   const save = useSaveEntry(saveMoodCheckin);
+  const saving = useRef(false);
 
   const restart = () => {
     setKey(newCompletionKey());
@@ -118,7 +124,7 @@ export function AccountMoodCheckin() {
 
   return (
     <OptionsGate>
-      {(options) => {
+      {(options, refresh, refreshing) => {
         const config = options.mood;
         if (!config.open) return <Closed />;
         if (save.data) {
@@ -131,14 +137,18 @@ export function AccountMoodCheckin() {
           );
         }
 
-        const toggle = (emotion: string) =>
-          setEmotions((current) =>
-            current.includes(emotion)
-              ? current.filter((item) => item !== emotion)
-              : current.length >= config.max_emotions
-                ? current
-                : [...current, emotion],
-          );
+        const selectedMood = config.moods.find((option) => option.key === mood);
+        const allowed = selectedMood?.emotion_keys;
+        const selected = emotions.filter((emotion) => allowed?.includes(emotion)).slice(0, config.max_emotions);
+        const canContinue = Boolean(allowed && selected.length >= config.min_emotions);
+        const toggle = (emotion: string) => {
+          if (!allowed?.includes(emotion)) return;
+          setEmotions((current) => {
+            const valid = current.filter((item) => allowed.includes(item)).slice(0, config.max_emotions);
+            if (valid.includes(emotion)) return valid.filter((item) => item !== emotion);
+            return valid.length >= config.max_emotions ? valid : [...valid, emotion];
+          });
+        };
 
         return (
           <View style={styles.stack}>
@@ -153,7 +163,11 @@ export function AccountMoodCheckin() {
                     key={option.key}
                     accessibilityRole="button"
                     accessibilityState={{ selected: mood === option.key }}
-                    onPress={() => setMood(option.key)}
+                    onPress={() => {
+                      if (mood === option.key) return;
+                      setMood(option.key);
+                      setEmotions([]);
+                    }}
                     style={[styles.choiceRow, mood === option.key && styles.choiceRowOn]}
                   >
                     <View style={[styles.toneDot, { backgroundColor: TONE[option.tone].ink }]} />
@@ -164,37 +178,53 @@ export function AccountMoodCheckin() {
                     {mood === option.key ? <Ionicons name="checkmark-circle" size={20} color={customer.teal} /> : null}
                   </Pressable>
                 ))}
-                <TealButton label="Next" disabled={!mood} onPress={() => setStep('emotions')} />
+                <TealButton label="Next" disabled={!allowed} onPress={() => setStep('emotions')} />
               </>
             ) : null}
             {step === 'emotions' ? (
               <>
                 <Text style={styles.question}>Which emotions fit? Pick up to {config.max_emotions}.</Text>
-                {config.emotion_groups.map((group) => (
+                {config.emotion_groups.map((group) => ({
+                  ...group,
+                  emotions: group.emotions.filter((emotion) => allowed?.includes(emotion.key)),
+                })).filter((group) => group.emotions.length > 0).map((group) => (
                   <View key={group.tone} style={styles.group}>
                     <Text style={[styles.groupLabel, { color: TONE[group.tone].ink }]}>
                       {group.tone.charAt(0).toUpperCase() + group.tone.slice(1)}
                     </Text>
                     <View style={styles.wrap}>
                       {group.emotions.map((emotion) => {
-                        const on = emotions.includes(emotion.key);
+                        const on = selected.includes(emotion.key);
+                        const locked = !on && selected.length >= config.max_emotions;
                         return (
                           <Pressable
                             key={emotion.key}
-                            accessibilityRole="button"
-                            accessibilityState={{ selected: on }}
+                            accessibilityRole="checkbox"
+                            accessibilityState={{ checked: on, disabled: locked }}
+                            disabled={locked}
                             onPress={() => toggle(emotion.key)}
-                            style={[styles.chip, on && { backgroundColor: TONE[group.tone].bg, borderColor: TONE[group.tone].ink }]}
+                            style={[
+                              styles.chip,
+                              styles.emotionChip,
+                              on && styles.emotionChipSelected,
+                              locked && styles.emotionChipLocked,
+                            ]}
                           >
-                            <Text style={[styles.chipText, on && { color: TONE[group.tone].ink }]}>{emotion.label}</Text>
+                            <Text style={[styles.chipText, styles.emotionChipText]}>{emotion.label}</Text>
+                            {on ? <Ionicons name="checkmark-circle" size={16} color={customer.teal} /> : null}
                           </Pressable>
                         );
                       })}
                     </View>
                   </View>
                 ))}
-                <Text style={myspace.meta}>{emotions.length} of {config.max_emotions} selected</Text>
-                <TealButton label="Next" disabled={emotions.length < config.min_emotions} onPress={() => setStep('reflection')} />
+                <Text style={myspace.meta}>{selected.length} of {config.max_emotions} selected</Text>
+                {selected.length > 0 ? (
+                  <Pressable accessibilityRole="button" onPress={() => setEmotions([])} hitSlop={6}>
+                    <Text style={styles.link}>Clear all</Text>
+                  </Pressable>
+                ) : null}
+                <TealButton label="Next" disabled={!canContinue || refreshing} onPress={() => setStep('reflection')} />
                 <Pressable accessibilityRole="button" onPress={() => setStep('mood')} hitSlop={6}>
                   <Text style={styles.link}>Back</Text>
                 </Pressable>
@@ -217,16 +247,31 @@ export function AccountMoodCheckin() {
                 <Counter value={reflection} max={config.reflection_max} />
                 <TealButton
                   label={save.isPending ? 'Saving…' : 'Save check-in'}
-                  disabled={save.isPending || !mood}
-                  onPress={() =>
-                    mood &&
+                  disabled={save.isPending || !canContinue}
+                  onPress={() => {
+                    if (!selectedMood || !canContinue || saving.current || save.isPending) return;
+                    saving.current = true;
                     save.mutate(
-                      { completion_key: key, mood, emotions, reflection: reflection.trim() || undefined },
-                      { onError: failed },
-                    )
-                  }
+                      { completion_key: key, mood: selectedMood.key, emotions: selected, reflection: reflection.trim() || undefined },
+                      {
+                        onError: (error) => {
+                          if (!isMoodEmotionValidationError(error)) {
+                            failed(error);
+                            return;
+                          }
+                          setEmotions([]);
+                          setStep('emotions');
+                          refresh();
+                          Alert.alert('Review your emotions', 'Choose emotions for your current mood before saving again. Your note is still here.');
+                        },
+                        onSettled: () => { saving.current = false; },
+                      },
+                    );
+                  }}
                 />
-                <Pressable accessibilityRole="button" onPress={() => setStep('emotions')} hitSlop={6}>
+                <Pressable accessibilityRole="button" disabled={save.isPending} onPress={() => {
+                  if (!saving.current) setStep('emotions');
+                }} hitSlop={6}>
                   <Text style={styles.link}>Back</Text>
                 </Pressable>
               </>
@@ -424,6 +469,17 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   chipOn: { backgroundColor: customer.mint, borderColor: customer.teal },
+  emotionChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 44,
+    maxWidth: '100%',
+    borderRadius: 999,
+  },
+  emotionChipSelected: { backgroundColor: '#F8F3F1', borderColor: customer.teal },
+  emotionChipLocked: { opacity: 0.45 },
+  emotionChipText: { flexShrink: 1 },
   chipText: { fontFamily: customerFonts.medium, fontSize: 13, color: customer.navy },
   chipTextOn: { color: customer.tealDark },
   area: { minHeight: 96, paddingTop: 12 },

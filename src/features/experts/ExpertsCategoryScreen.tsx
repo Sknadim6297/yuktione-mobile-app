@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import {
+  ActivityIndicator,
   ScrollView,
   StyleSheet,
   Text,
@@ -9,10 +10,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FadeInView, PressableScale } from '@/components/motion';
-import {
-  EXPERT_CATEGORIES,
-  type ExpertCategory,
-} from '@/features/experts/expertCategories';
+import { EXPERTS_LIVE, useExpertsDirectory } from '@/features/experts/expertsDirectory';
+import type { ApiExpertSpecializationCategory } from '@/services/api/catalog';
 import {
   colors,
   fontFamilies,
@@ -41,6 +40,8 @@ const TONE_FG = {
  */
 export function ExpertsCategoryScreen({ showBack = false }: { showBack?: boolean }) {
   const insets = useSafeAreaInsets();
+  const directory = useExpertsDirectory('', '', '');
+  const categories = directory.data?.pages[0]?.specializationCategories ?? [];
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
@@ -88,41 +89,48 @@ export function ExpertsCategoryScreen({ showBack = false }: { showBack?: boolean
         </View>
 
         <View style={styles.list}>
-          {EXPERT_CATEGORIES.map((category, index) => (
-            <FadeInView key={category.id} delayMs={30 * index}>
-              <CategoryCard category={category} />
-            </FadeInView>
-          ))}
+          {!EXPERTS_LIVE ? (
+            <Text style={styles.sectionSub}>Connect to YuktiOne to load expert categories.</Text>
+          ) : directory.isPending ? (
+            <ActivityIndicator color={colors.brand.lavender} />
+          ) : directory.isError ? (
+            <View>
+              <Text style={styles.sectionTitle}>Categories unavailable</Text>
+              <Text style={styles.sectionSub}>{directory.error.message}</Text>
+              <PressableScale onPress={() => void directory.refetch()} style={styles.retry}>
+                <Text style={styles.retryText}>Try again</Text>
+              </PressableScale>
+            </View>
+          ) : categories.length === 0 ? (
+            <Text style={styles.sectionSub}>No expert specializations are listed right now.</Text>
+          ) : (
+            categories.map((category, index) => (
+              <FadeInView key={category.slug} delayMs={30 * index}>
+                <CategoryCard category={category} />
+              </FadeInView>
+            ))
+          )}
         </View>
       </ScrollView>
     </View>
   );
 }
 
-function CategoryCard({ category }: { category: ExpertCategory }) {
+function CategoryCard({ category }: { category: ApiExpertSpecializationCategory }) {
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={category.title}
+      accessibilityLabel={category.label}
       scaleTo={motion.press.in}
-      onPress={() => router.push(`/experts/${category.id}`)}
+      onPress={() => router.push({ pathname: '/experts/browse', params: { specialization: category.slug } })}
       style={styles.card}
     >
-      <View
-        style={[
-          styles.iconWrap,
-          { backgroundColor: TONE_BG[category.tone] },
-        ]}
-      >
-        <Ionicons
-          name={category.icon}
-          size={22}
-          color={TONE_FG[category.tone]}
-        />
+      <View style={[styles.iconWrap, { backgroundColor: TONE_BG.lavender }]}>
+        <Ionicons name="leaf-outline" size={22} color={TONE_FG.lavender} />
       </View>
       <View style={styles.cardCopy}>
-        <Text style={styles.cardTitle}>{category.title}</Text>
-        <Text style={styles.cardBody}>{category.description}</Text>
+        <Text style={styles.cardTitle}>{category.label}</Text>
+        <Text style={styles.cardBody}>{category.count} {category.count === 1 ? 'expert' : 'experts'}</Text>
       </View>
       <Ionicons name="chevron-forward" size={20} color={colors.text.muted} />
     </PressableScale>
@@ -200,6 +208,18 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.bodySans,
     fontSize: 13,
     color: colors.text.secondary,
+  },
+  retry: {
+    alignSelf: 'flex-start',
+    marginTop: spacing.sm,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+  },
+  retryText: {
+    fontFamily: fontFamilies.bodySans,
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.brand.lavender,
   },
   list: {
     gap: spacing.md,

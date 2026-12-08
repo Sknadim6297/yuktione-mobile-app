@@ -782,9 +782,7 @@ function ValueScroller({
   onChange: (next: string) => void;
   accessibilityLabel: string;
 }) {
-  const widthRef = useRef(1);
-  const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
+  const [trackWidth, setTrackWidth] = useState(1);
   const parsed = Number.parseFloat(value);
   const numeric = Number.isFinite(parsed) ? clamp(parsed, min, max) : clamp(fallback, min, max);
   const ratio = (numeric - min) / (max - min || 1);
@@ -795,25 +793,25 @@ function ValueScroller({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: () => true,
         onPanResponderGrant: (event) => {
-          const width = widthRef.current || 1;
+          const width = trackWidth || 1;
           const nextRatio = clamp(event.nativeEvent.locationX / width, 0, 1);
           const raw = min + nextRatio * (max - min);
           const stepped = Math.round(raw / step) * step;
           const clamped = clamp(stepped, min, max);
           const decimals = step < 1 ? (String(step).split('.')[1]?.length ?? 1) : 0;
-          onChangeRef.current(decimals > 0 ? clamped.toFixed(decimals) : String(Math.round(clamped)));
+          onChange(decimals > 0 ? clamped.toFixed(decimals) : String(Math.round(clamped)));
         },
         onPanResponderMove: (event) => {
-          const width = widthRef.current || 1;
+          const width = trackWidth || 1;
           const nextRatio = clamp(event.nativeEvent.locationX / width, 0, 1);
           const raw = min + nextRatio * (max - min);
           const stepped = Math.round(raw / step) * step;
           const clamped = clamp(stepped, min, max);
           const decimals = step < 1 ? (String(step).split('.')[1]?.length ?? 1) : 0;
-          onChangeRef.current(decimals > 0 ? clamped.toFixed(decimals) : String(Math.round(clamped)));
+          onChange(decimals > 0 ? clamped.toFixed(decimals) : String(Math.round(clamped)));
         },
       }),
-    [min, max, step],
+    [min, max, step, onChange, trackWidth],
   );
 
   return (
@@ -823,7 +821,7 @@ function ValueScroller({
       accessibilityLabel={accessibilityLabel}
       accessibilityValue={{ min, max, now: numeric }}
       onLayout={(event) => {
-        widthRef.current = event.nativeEvent.layout.width || 1;
+        setTrackWidth(event.nativeEvent.layout.width || 1);
       }}
       style={styles.scrollerTrack}
       {...pan.panHandlers}
