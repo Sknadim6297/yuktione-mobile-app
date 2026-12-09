@@ -3,7 +3,7 @@ import {
   buildOriginUrl,
   buildVersionedApiUrl,
   isApiConfigured,
-} from '@/constants';
+} from '@/constants/config';
 import { getProfessionalAuthToken } from '@/services/api/professionalTokenStorage';
 import { getAuthToken } from '@/services/api/tokenStorage';
 import type { ApiErrorBody, ApiResult, RequestOptions } from '@/services/api/types';
@@ -53,9 +53,28 @@ function resolveUrl(options: ExtendedRequestOptions): string {
         : `${APP_CONFIG.publicApiPrefix}${path}`,
     );
   }
-  return path.startsWith('/api/v1')
+  const pathname = path.split(/[?#]/, 1)[0] ?? '';
+  return pathname === APP_CONFIG.apiVersionPath || pathname.startsWith(`${APP_CONFIG.apiVersionPath}/`)
     ? buildOriginUrl(path)
     : buildVersionedApiUrl(path);
+}
+
+function diagnosticUrl(url: string): string {
+  return (url.split(/[?#]/, 1)[0] ?? '')
+    .replace(/(\/\/)[^/]*@/, '$1')
+    .replace(/\/(?:\d+|[^/]*[%@][^/]*|[\w-]{24,})(?=\/|$)/g, '/[redacted]');
+}
+
+function logRequest(method: string, url: string, status: number, reason: string) {
+  if (typeof __DEV__ !== 'undefined' && __DEV__ && APP_CONFIG.appEnv === 'development') {
+    console.info('[YuktiOne API]', {
+      baseUrl: diagnosticUrl(APP_CONFIG.apiBaseUrl),
+      method,
+      endpoint: diagnosticUrl(url),
+      status,
+      reason,
+    });
+  }
 }
 
 /**
@@ -65,7 +84,9 @@ function resolveUrl(options: ExtendedRequestOptions): string {
 export async function apiRequest<T>(
   options: ExtendedRequestOptions,
 ): Promise<ApiResult<T>> {
+  const method = options.method ?? 'GET';
   if (!isApiConfigured()) {
+    logRequest(method, options.path, 0, 'API origin missing or rejected');
     return {
       ok: false,
       status: 0,
@@ -85,13 +106,19 @@ export async function apiRequest<T>(
     headers['Content-Type'] = 'application/json';
   }
 
+  const url = resolveUrl(options);
   if (options.auth !== false) {
-    const token =
-      options.authRole === 'professional'
-        ? await getProfessionalAuthToken()
-        : await getAuthToken();
-    if (token) {
-      headers.Authorization = `Bearer ${token}`;
+    try {
+      const token =
+        options.authRole === 'professional'
+          ? await getProfessionalAuthToken()
+          : await getAuthToken();
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+    } catch {
+      logRequest(method, url, 0, 'Could not read the stored session');
+      return { ok: false, status: 0, error: { message: 'Could not read your saved session. Try again.' } };
     }
   }
 
@@ -112,48 +139,61 @@ export async function apiRequest<T>(
     }
   }
 
+  let status = 0;
+  let readingJson = false;
+  logRequest(method, url, 0, 'Sending request');
   try {
-    const response = await fetch(resolveUrl(options), {
-      method: options.method ?? 'GET',
+    const response = await fetch(url, {
+      method,
       headers,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
       signal: controller.signal,
     });
 
-    const contentType = response.headers.get('content-type') ?? '';
-    const isJson = contentType.includes('application/json');
-    const payload = isJson ? ((await response.json()) as unknown) : null;
-
-    if (!response.ok) {
-      const errorBody =
-        payload && typeof payload === 'object'
-          ? (payload as ApiErrorBody)
-          : { message: response.statusText || 'Request failed' };
-
-      return {
-        ok: false,
-        status: response.status,
-        error: errorBody,
-      };
+    status = response.status;
+    if (status === 204 || status === 205) {
+      logRequest(method, url, status, 'No content');
+      return { ok: true, status, data: null as T };
     }
 
-    return {
-      ok: true,
-      status: response.status,
-      data: payload as T,
-    };
+    const contentType = response.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase();
+    const isJson = contentType === 'application/json' || Boolean(contentType?.endsWith('+json'));
+    if (!isJson) {
+      logRequest(method, url, status, 'Expected JSON; received a non-JSON response');
+      return { ok: false, status, error: { message: `The YuktiOne server returned a non-JSON response (HTTP ${status}).` } };
+    }
+
+    readingJson = true;
+    const payload: unknown = await response.json();
+    if (!response.ok) {
+      logRequest(method, url, status, 'HTTP request rejected');
+      const error = payload && typeof payload === 'object'
+        ? (payload as ApiErrorBody)
+        : { message: `Request failed (HTTP ${status}).` };
+      return { ok: false, status, error };
+    }
+    if (payload === null) {
+      logRequest(method, url, status, 'Expected JSON data; received null');
+      return { ok: false, status, error: { message: `The YuktiOne server returned empty JSON (HTTP ${status}).` } };
+    }
+    logRequest(method, url, status, 'Response received');
+    return { ok: true, status, data: payload as T };
   } catch (error) {
     if (timedOut) {
+      logRequest(method, url, status, status ? 'Timed out reading the response' : 'Timed out waiting for a response');
       return {
         ok: false,
-        status: 0,
+        status,
         error: {
-          message: `Cannot reach the YuktiOne server (${APP_CONFIG.apiBaseUrl}). Make sure the backend is running and your phone is on the same Wi-Fi as the computer, then try again.`,
+          message: status
+            ? `The YuktiOne response timed out (HTTP ${status}). Try again.`
+            : 'The YuktiOne server did not respond in time. Check your connection and try again.',
         },
       };
     }
 
-    if (error instanceof Error && error.name === 'AbortError') {
+    if (controller.signal.aborted) {
+      logRequest(method, url, status, 'Request cancelled');
       return {
         ok: false,
         status: 0,
@@ -161,17 +201,16 @@ export async function apiRequest<T>(
       };
     }
 
-    const rawMessage =
-      error instanceof Error ? error.message : 'Network request failed';
-    const message = /network request failed|failed to fetch|load failed/i.test(rawMessage)
-      ? `Cannot reach the YuktiOne server (${APP_CONFIG.apiBaseUrl}). Make sure the backend is running and your phone is on the same Wi-Fi as the computer.`
-      : rawMessage;
+    if (readingJson) {
+      const reason = error instanceof SyntaxError ? 'Invalid JSON' : 'Could not read the response body';
+      logRequest(method, url, status, reason);
+      return { ok: false, status, error: { message: `${reason} from the YuktiOne server (HTTP ${status}).` } };
+    }
 
-    return {
-      ok: false,
-      status: 0,
-      error: { message },
-    };
+    const rawMessage = error instanceof Error ? error.message : '';
+    const knownReason = rawMessage.match(/^(?:Network request failed|Failed to fetch|Load failed)\.?$/i)?.[0];
+    logRequest(method, url, status, knownReason ?? 'Fetch failed before receiving an HTTP response');
+    return { ok: false, status: 0, error: { message: 'Could not connect to YuktiOne. Check your connection and try again.' } };
   } finally {
     clearTimeout(timeoutId);
     options.signal?.removeEventListener('abort', onExternalAbort);
