@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   BackHandler,
@@ -37,7 +37,7 @@ import { CustomerPage, IconButton } from '@/features/customer/ui';
 import { ToolProgress } from '@/features/tools/chrome/ToolProgress';
 import { MoodFace } from '@/features/tools/mood/MoodFace';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { isMoodEmotionValidationError, saveMoodCheckin, type MoodEntry, type MoodTone, type PsychologyOptions } from '@/services/api/mySpace';
+import { saveMoodCheckin, type MoodEntry, type MoodTone, type PsychologyOptions } from '@/services/api/mySpace';
 import { customerFonts, motion, shadows, toolPalette } from '@/theme';
 
 const HERO = require('../../../../assets/illustrations/tools/daily-mood-hero-3d.jpg');
@@ -46,19 +46,10 @@ type Step = 'welcome' | 'mood' | 'emotions' | 'reflection' | 'success' | 'histor
 
 const FLOW_STEPS = [
   { id: 'mood', label: 'Mood' },
-  { id: 'emotions', label: 'Emotions' },
-  { id: 'reflection', label: 'Write' },
+  { id: 'emotions', label: 'Feel' },
+  { id: 'reflection', label: 'Note' },
   { id: 'success', label: 'Done' },
 ] as const;
-
-const MOOD_ACCENT = toolPalette.teal;
-const MOOD_ROW_COLORS = new Map([
-  ['very-happy', { row: '#F2F8EA', tile: '#F5F6C2' }],
-  ['good', { row: '#F1F7F2', tile: '#EEF8DA' }],
-  ['neutral', { row: '#F9F4EF', tile: '#FFF6E6' }],
-  ['sad', { row: '#FCEBEE', tile: '#FBDFE3' }],
-  ['stressed', { row: '#FDEAEE', tile: '#FDE4E7' }],
-]);
 
 const TONE: Record<MoodTone, { bg: string; ink: string; soft: string }> = {
   positive: { bg: '#F8EAF1', ink: '#8A0F4D', soft: '#FFF8FB' },
@@ -77,11 +68,18 @@ function goBackHome(): void {
   else router.replace('/(tabs)/tools');
 }
 
+function progressId(step: Step): (typeof FLOW_STEPS)[number]['id'] {
+  if (step === 'welcome' || step === 'history') return 'mood';
+  if (step === 'emotions') return 'emotions';
+  if (step === 'reflection') return 'reflection';
+  return 'success';
+}
+
 export function MoodCheckinScreen() {
   const account = useAccountScope();
   const options = usePsychologyOptions();
   const save = useSaveEntry(saveMoodCheckin);
-  const saving = useRef(false);
+  const reduceMotion = useReducedMotion();
   const { width } = useWindowDimensions();
   const history = useToolHistory('moods', 20);
 
@@ -90,6 +88,7 @@ export function MoodCheckinScreen() {
   const [emotions, setEmotions] = useState<string[]>([]);
   const [reflection, setReflection] = useState('');
   const [step, setStep] = useState<Step>('welcome');
+  const [limitHint, setLimitHint] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const config = options.data?.mood;
@@ -98,18 +97,6 @@ export function MoodCheckinScreen() {
     () => config?.moods.find((item) => item.key === mood) ?? null,
     [config, mood],
   );
-  const allowedEmotions = selectedMood?.emotion_keys;
-  const maxEmotions = config?.max_emotions ?? 0;
-  const selectedEmotions = emotions.filter((emotion) => allowedEmotions?.includes(emotion)).slice(0, maxEmotions);
-  const canContinue = Boolean(allowedEmotions && config && selectedEmotions.length >= config.min_emotions);
-
-  useEffect(() => {
-    if (!allowedEmotions) return;
-    setEmotions((current) => {
-      const valid = current.filter((emotion) => allowedEmotions.includes(emotion)).slice(0, maxEmotions);
-      return valid.length === current.length ? current : valid;
-    });
-  }, [allowedEmotions, maxEmotions]);
 
   const restart = () => {
     setKey(newCompletionKey());
@@ -117,52 +104,48 @@ export function MoodCheckinScreen() {
     setEmotions([]);
     setReflection('');
     setStep('mood');
+    setLimitHint(false);
     setErrorMessage(null);
     save.reset();
   };
 
-  const toggleEmotion = (emotionKey: string) => {
-    if (!allowedEmotions?.includes(emotionKey)) return;
+  const toggleEmotion = (emotionKey: string, max: number) => {
     setEmotions((current) => {
-      const valid = current.filter((emotion) => allowedEmotions.includes(emotion)).slice(0, maxEmotions);
-      if (valid.includes(emotionKey)) return valid.filter((item) => item !== emotionKey);
-      return valid.length >= maxEmotions ? valid : [...valid, emotionKey];
+      if (current.includes(emotionKey)) {
+        setLimitHint(false);
+        return current.filter((item) => item !== emotionKey);
+      }
+      if (current.length >= max) {
+        setLimitHint(true);
+        return current;
+      }
+      setLimitHint(false);
+      return [...current, emotionKey];
     });
   };
 
   const onSave = () => {
-    if (!selectedMood || !canContinue || saving.current || save.isPending) return;
-    saving.current = true;
+    if (!mood || !config || save.isPending) return;
     setErrorMessage(null);
     save.mutate(
       {
         completion_key: key,
-        mood: selectedMood.key,
-        emotions: selectedEmotions,
+        mood,
+        emotions,
         reflection: reflection.trim() || undefined,
       },
       {
-        onSuccess: () => setStep('success'),
         onError: (error) => {
-          if (isMoodEmotionValidationError(error)) {
-            setEmotions([]);
-            setStep('emotions');
-            void options.refetch();
-            setErrorMessage('Review the emotions for your current mood, then try saving again. Your note is still here.');
-            return;
-          }
           setErrorMessage(error.message || 'Nothing was saved. You can try again.');
         },
-        onSettled: () => { saving.current = false; },
       },
     );
   };
 
-  const activeStep = step;
+  const activeStep: Step = save.data && step !== 'history' ? 'success' : step;
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (saving.current) return true;
       if (activeStep === 'welcome') {
         goBackHome();
         return true;
@@ -189,7 +172,6 @@ export function MoodCheckinScreen() {
   }, [activeStep]);
 
   const goBack = () => {
-    if (saving.current) return;
     if (activeStep === 'welcome') goBackHome();
     else if (activeStep === 'mood') setStep('welcome');
     else if (activeStep === 'emotions') setStep('mood');
@@ -252,17 +234,13 @@ export function MoodCheckinScreen() {
 
   const footer =
     activeStep === 'mood' ? (
-      <PrimaryAction label="Continue" disabled={!allowedEmotions} moodContinue onPress={() => setStep('emotions')} />
+      <PrimaryAction label="Next" disabled={!mood} onPress={() => setStep('emotions')} />
     ) : activeStep === 'emotions' ? (
       <View style={styles.footerStack}>
         <PrimaryAction
           label="Continue"
-          moodContinue
-          disabled={!canContinue || options.isFetching}
-          onPress={() => {
-            setErrorMessage(null);
-            setStep('reflection');
-          }}
+          disabled={emotions.length < config.min_emotions}
+          onPress={() => setStep('reflection')}
         />
         <TextLink label="Back" onPress={() => setStep('mood')} />
       </View>
@@ -270,15 +248,14 @@ export function MoodCheckinScreen() {
       <View style={styles.footerStack}>
         <PrimaryAction
           label={save.isPending ? 'Saving…' : 'Save My Mood'}
-          moodContinue
-          disabled={save.isPending || !canContinue}
+          disabled={save.isPending || !mood || emotions.length < config.min_emotions}
           loading={save.isPending}
           onPress={onSave}
         />
         <TextLink
           label="Back"
           onPress={() => {
-            if (!saving.current) setStep('emotions');
+            if (!save.isPending) setStep('emotions');
           }}
         />
       </View>
@@ -306,8 +283,8 @@ export function MoodCheckinScreen() {
             <WelcomePanel
               compact={width < 360}
               onStart={() => {
-                if (save.data) restart();
-                else setStep('mood');
+                save.reset();
+                setStep('mood');
               }}
               onHistory={() => setStep('history')}
               showCta
@@ -316,29 +293,21 @@ export function MoodCheckinScreen() {
         ) : null}
 
         {activeStep !== 'welcome' && activeStep !== 'history' ? (
-          <View style={styles.moodContentWidth}>
-            <ToolProgress
-              steps={[...FLOW_STEPS]}
-              current={activeStep}
-              accent={MOOD_ACCENT}
-              accentSoft={toolPalette.mintDeep}
-              ink={toolPalette.navy}
-            />
-          </View>
+          <ToolProgress
+            steps={[...FLOW_STEPS]}
+            current={progressId(activeStep)}
+            accent={toolPalette.teal}
+            accentSoft={toolPalette.mintDeep}
+            ink={toolPalette.navy}
+          />
         ) : null}
 
         {activeStep === 'mood' ? (
-          <FadeInView key="mood" style={[styles.moodContentWidth, styles.moodPanel]}>
-            <View style={styles.moodHeading}>
-              <View style={styles.moodHeadingIcon}>
-                <Ionicons name="sunny" size={24} color="#C3196B" />
-              </View>
-              <Text accessibilityRole="header" style={styles.moodHeadingText}>
-                How are you <Text style={styles.moodHeadingAccent}>feeling today?</Text>
-              </Text>
-            </View>
-            <View accessibilityRole="radiogroup" style={styles.moodOptions}>
-              {config.moods.map((option) => (
+          <FadeInView key="mood" style={styles.step}>
+            <Text style={styles.screenTitle}>How are you feeling today?</Text>
+            <Text style={styles.screenLead}>Choose one primary mood — same five options as the YuktiOne website.</Text>
+            <View style={styles.moodGrid}>
+              {config.moods.map((option, index) => (
                 <MoodPickCard
                   key={option.key}
                   label={option.label}
@@ -346,59 +315,42 @@ export function MoodCheckinScreen() {
                   moodKey={option.key}
                   tone={option.tone}
                   selected={mood === option.key}
-                  onPress={() => {
-                    if (mood === option.key) return;
-                    setMood(option.key);
-                    setEmotions([]);
-                    setErrorMessage(null);
-                  }}
+                  delayMs={reduceMotion ? 0 : index * 45}
+                  width={(width - 56) / 2}
+                  onPress={() => setMood(option.key)}
                 />
               ))}
             </View>
-            {selectedMood && !allowedEmotions ? (
-              <StateCard icon="cloud-offline-outline" title="Emotion options unavailable"
-                body="Reload to get the options for this mood." action="Try again"
-                onAction={() => void options.refetch()} />
-            ) : null}
           </FadeInView>
         ) : null}
 
         {activeStep === 'emotions' ? (
-          <FadeInView key="emotions" style={[styles.step, styles.moodContentWidth]}>
+          <FadeInView key="emotions" style={styles.step}>
             <Text style={styles.screenTitle}>What emotions are you noticing?</Text>
             <Text style={styles.screenLead}>
               Choose {config.min_emotions}–{config.max_emotions} that fit right now.
             </Text>
-            {errorMessage ? (
-              <View style={styles.errorBox}>
-                <Ionicons name="alert-circle" size={18} color={toolPalette.danger} />
-                <Text accessibilityRole="alert" style={styles.errorText}>{errorMessage}</Text>
-              </View>
-            ) : null}
             {selectedMood ? (
               <View style={styles.selectedMoodChip}>
                 <MoodFace moodKey={selectedMood.key} tone={selectedMood.tone} size={28} />
                 <Text style={styles.selectedMoodText}>{selectedMood.label}</Text>
               </View>
             ) : null}
-            {config.emotion_groups.map((group) => ({
-              ...group,
-              emotions: group.emotions.filter((emotion) => allowedEmotions?.includes(emotion.key)),
-            })).filter((group) => group.emotions.length > 0).map((group) => (
+            {config.emotion_groups.map((group) => (
               <View key={group.tone} style={styles.groupCard}>
                 <Text style={[styles.groupLabel, { color: TONE[group.tone].ink }]}>
                   {GROUP_LABEL[group.tone]}
                 </Text>
                 <View style={styles.chipWrap}>
                   {group.emotions.map((emotion) => {
-                    const on = selectedEmotions.includes(emotion.key);
+                    const on = emotions.includes(emotion.key);
                     return (
                       <EmotionChip
                         key={emotion.key}
                         label={emotion.label}
+                        tone={group.tone}
                         selected={on}
-                        disabled={!on && selectedEmotions.length >= maxEmotions}
-                        onPress={() => toggleEmotion(emotion.key)}
+                        onPress={() => toggleEmotion(emotion.key, config.max_emotions)}
                       />
                     );
                   })}
@@ -406,16 +358,16 @@ export function MoodCheckinScreen() {
               </View>
             ))}
             <Text style={styles.count}>
-              {selectedEmotions.length} of {maxEmotions} selected
+              {emotions.length} of {config.max_emotions} selected
             </Text>
-            {selectedEmotions.length > 0 ? (
-              <TextLink label="Clear all" onPress={() => setEmotions([])} />
+            {limitHint ? (
+              <Text style={styles.limitHint}>You can choose up to {config.max_emotions} emotions.</Text>
             ) : null}
           </FadeInView>
         ) : null}
 
         {activeStep === 'reflection' ? (
-          <FadeInView key="reflection" style={[styles.step, styles.moodContentWidth]}>
+          <FadeInView key="reflection" style={styles.step}>
             <Text style={styles.screenTitle}>Add a note</Text>
             <Text style={styles.screenLead}>Optional. A few words can help you notice patterns over time.</Text>
             <View style={styles.writeCard}>
@@ -516,7 +468,7 @@ function WelcomePanel({
         Take a moment to notice how you feel. A short check-in can help you track patterns over time.
       </Text>
       <View style={styles.featureCard}>
-        <FeatureRow icon="calendar-outline" title="Log your current mood" body="Choose the option that best fits how you feel." />
+        <FeatureRow icon="calendar-outline" title="Log your current mood" body="Choose one of five website moods." />
         <FeatureRow icon="create-outline" title="Add a short note" body="Optional reflection, up to 1,000 characters." />
         <FeatureRow icon="analytics-outline" title="See your mood insights" body="Review saved check-ins in your history." />
       </View>
@@ -558,6 +510,8 @@ function MoodPickCard({
   moodKey,
   tone,
   selected,
+  delayMs,
+  width,
   onPress,
 }: {
   label: string;
@@ -565,42 +519,58 @@ function MoodPickCard({
   moodKey: string;
   tone: MoodTone;
   selected: boolean;
+  delayMs: number;
+  width: number;
   onPress: () => void;
 }) {
-  const colors = MOOD_ROW_COLORS.get(moodKey) ?? { row: TONE[tone].soft, tile: TONE[tone].bg };
+  const reduceMotion = useReducedMotion();
+  const scale = useSharedValue(1);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      scale.value = selected ? 1.02 : 1;
+      return;
+    }
+    scale.value = withSpring(selected ? 1.04 : 1, motion.spring.soft);
+  }, [reduceMotion, scale, selected]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
 
   return (
-    <PressableScale
-      accessibilityRole="radio"
-      accessibilityLabel={`${label}. ${caption}`}
-      accessibilityState={{ checked: selected }}
-      onPress={onPress}
-      scaleTo={0.99}
-      style={[styles.moodPick, { backgroundColor: colors.row }, selected && styles.moodPickOn]}
-    >
-      <View style={[styles.moodFaceTile, { backgroundColor: colors.tile }]}>
-        <MoodFace moodKey={moodKey} tone={tone} size={31} />
-      </View>
-      <View style={styles.moodCopy}>
-        <Text style={styles.moodPickLabel}>{label}</Text>
-        <Text style={styles.moodPickCaption}>{caption}</Text>
-      </View>
-      <View style={[styles.moodRadio, selected && styles.moodRadioOn]}>
-        {selected ? <View style={styles.moodRadioDot} /> : null}
-      </View>
-    </PressableScale>
+    <FadeInView delayMs={delayMs} offsetY={12} style={{ width }}>
+      <PressableScale
+        accessibilityRole="button"
+        accessibilityLabel={`${label}. ${caption}`}
+        accessibilityState={{ selected }}
+        onPress={onPress}
+        scaleTo={0.96}
+        style={[styles.moodPick, selected && styles.moodPickOn]}
+      >
+        <Animated.View style={[styles.moodPickInner, animatedStyle]}>
+          <View style={[styles.faceCircle, { backgroundColor: TONE[tone].soft }]}>
+            <MoodFace moodKey={moodKey} tone={tone} size={54} />
+          </View>
+          <Text style={[styles.moodPickLabel, selected && styles.moodPickLabelOn]}>{label}</Text>
+          <Text style={styles.moodPickCaption} numberOfLines={2}>
+            {caption}
+          </Text>
+        </Animated.View>
+      </PressableScale>
+    </FadeInView>
   );
 }
 
 function EmotionChip({
   label,
+  tone,
   selected,
-  disabled,
   onPress,
 }: {
   label: string;
+  tone: MoodTone;
   selected: boolean;
-  disabled: boolean;
   onPress: () => void;
 }) {
   const reduceMotion = useReducedMotion();
@@ -621,25 +591,15 @@ function EmotionChip({
   }));
 
   return (
-    <PressableScale
-      accessibilityRole="checkbox"
-      accessibilityLabel={label}
-      accessibilityState={{ checked: selected, disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      scaleTo={0.96}
-      style={styles.chipTouch}
-    >
+    <PressableScale accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }} onPress={onPress} scaleTo={0.96}>
       <Animated.View
         style={[
           styles.chip,
-          selected && styles.chipSelected,
-          disabled && styles.chipLocked,
+          selected && { backgroundColor: TONE[tone].bg, borderColor: TONE[tone].ink },
           animatedStyle,
         ]}
       >
-        <Text style={styles.chipText}>{label}</Text>
-        {selected ? <Ionicons name="checkmark-circle" size={16} color={MOOD_ACCENT} /> : null}
+        <Text style={[styles.chipText, selected && { color: TONE[tone].ink }]}>{label}</Text>
       </Animated.View>
     </PressableScale>
   );
@@ -686,7 +646,7 @@ function SuccessPanel({
   }));
 
   return (
-    <FadeInView style={[styles.step, styles.moodContentWidth]}>
+    <FadeInView style={styles.step}>
       <Text style={styles.screenTitle}>Your Mood Insight</Text>
       <Animated.View style={[styles.banner, animatedStyle]}>
         <View style={styles.bannerFace}>
@@ -787,7 +747,6 @@ function PrimaryAction({
   loading,
   icon,
   compact,
-  moodContinue,
 }: {
   label: string;
   onPress: () => void;
@@ -795,7 +754,6 @@ function PrimaryAction({
   loading?: boolean;
   icon?: keyof typeof Ionicons.glyphMap;
   compact?: boolean;
-  moodContinue?: boolean;
 }) {
   const inactive = disabled || loading;
   return (
@@ -805,12 +763,7 @@ function PrimaryAction({
       accessibilityState={{ disabled: Boolean(inactive), busy: Boolean(loading) }}
       disabled={inactive}
       onPress={onPress}
-      style={[
-        styles.primary,
-        compact && styles.primaryCompact,
-        moodContinue && styles.moodContinue,
-        inactive && styles.primaryDisabled,
-      ]}
+      style={[styles.primary, compact && styles.primaryCompact, inactive && styles.primaryDisabled]}
     >
       {loading ? <ActivityIndicator color={toolPalette.white} /> : null}
       {!loading ? <Text style={styles.primaryText}>{label}</Text> : null}
@@ -938,67 +891,38 @@ const styles = StyleSheet.create({
     lineHeight: 19,
   },
 
-  moodContentWidth: { width: '100%', maxWidth: 640, alignSelf: 'center' },
-  moodPanel: {
-    gap: 12,
-    padding: 12,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#E8E4DE',
-    backgroundColor: '#F8F3F1',
+  moodGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between' },
+  moodPick: {
+    borderRadius: 28,
+    borderWidth: 1.5,
+    borderColor: toolPalette.line,
+    backgroundColor: toolPalette.white,
+    minHeight: 152,
     ...shadows.sm,
   },
-  moodHeading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  moodHeadingIcon: {
-    width: 44,
-    height: 42,
-    borderRadius: 12,
-    backgroundColor: '#F3EBE6',
+  moodPickOn: {
+    borderColor: toolPalette.teal,
+    borderWidth: 2,
+    backgroundColor: toolPalette.mint,
+    ...shadows.md,
+  },
+  moodPickInner: { alignItems: 'center', paddingVertical: 18, paddingHorizontal: 10, gap: 8 },
+  faceCircle: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  moodHeadingText: { flex: 1, fontFamily: customerFonts.bold, fontSize: 20, color: '#1F1F1F' },
-  moodHeadingAccent: { color: MOOD_ACCENT },
-  moodOptions: { gap: 7 },
-  moodPick: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    borderRadius: 13,
-    borderWidth: 1.5,
-    borderColor: 'transparent',
-    minHeight: 58,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  moodPickOn: { borderColor: '#86C99C', backgroundColor: '#E3F7E9' },
-  moodFaceTile: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  moodCopy: { flex: 1, gap: 1 },
-  moodPickLabel: { fontFamily: customerFonts.bold, fontSize: 15, color: '#1F1F1F' },
+  moodPickLabel: { fontFamily: customerFonts.bold, fontSize: 15, color: toolPalette.navy },
+  moodPickLabelOn: { color: toolPalette.tealDark },
   moodPickCaption: {
     fontFamily: customerFonts.regular,
-    fontSize: 13,
-    color: '#6B6B7A',
-    lineHeight: 17,
+    fontSize: 11.5,
+    color: toolPalette.muted,
+    textAlign: 'center',
+    lineHeight: 15,
   },
-  moodRadio: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 1.5,
-    borderColor: '#D9D9DE',
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  moodRadioOn: { borderWidth: 2, borderColor: MOOD_ACCENT, backgroundColor: '#F6EFE9' },
-  moodRadioDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: MOOD_ACCENT },
 
   selectedMoodChip: {
     alignSelf: 'center',
@@ -1022,10 +946,7 @@ const styles = StyleSheet.create({
   },
   groupLabel: { fontFamily: customerFonts.bold, fontSize: 13, letterSpacing: 0.2 },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chipTouch: { maxWidth: '100%' },
   chip: {
-    flexDirection: 'row',
-    gap: 6,
     minHeight: 44,
     paddingHorizontal: 14,
     borderRadius: 999,
@@ -1035,10 +956,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chipSelected: { backgroundColor: '#F8F3F1', borderColor: MOOD_ACCENT },
-  chipText: { flexShrink: 1, fontFamily: customerFonts.medium, fontSize: 14, color: toolPalette.navy },
+  chipText: { fontFamily: customerFonts.medium, fontSize: 14, color: toolPalette.navy },
   count: { fontFamily: customerFonts.medium, fontSize: 13, color: toolPalette.muted },
-  chipLocked: { opacity: 0.45 },
+  limitHint: { fontFamily: customerFonts.medium, fontSize: 13, color: toolPalette.danger },
 
   writeCard: {
     borderRadius: 20,
@@ -1121,13 +1041,6 @@ const styles = StyleSheet.create({
     ...shadows.sm,
   },
   primaryCompact: { flex: 1 },
-  moodContinue: {
-    alignSelf: 'center',
-    width: '100%',
-    maxWidth: 640,
-    borderRadius: 999,
-    backgroundColor: MOOD_ACCENT,
-  },
   primaryDisabled: { opacity: 0.45 },
   primaryText: { fontFamily: customerFonts.bold, fontSize: 16, color: toolPalette.white },
   secondary: {

@@ -774,9 +774,11 @@ export function TarotReflectionScreen() {
                   <Text style={styles.historyTitle}>
                     {item.category_label} · {item.spread_label}
                   </Text>
-                  <Text style={styles.historyQuestion} numberOfLines={2}>
-                    {item.question}
-                  </Text>
+                  {item.question ? (
+                    <Text style={styles.historyQuestion} numberOfLines={2}>
+                      {item.question}
+                    </Text>
+                  ) : null}
                   <Text style={styles.historyMeta}>
                     {item.cards_count} card{item.cards_count === 1 ? '' : 's'}
                     {item.created_at ? ` · ${formatStamp(item.created_at)}` : ''}

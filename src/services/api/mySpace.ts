@@ -90,7 +90,7 @@ export type JournalEntry = {
 };
 
 export type JournalEntriesPage = {
-  range: ActivityRange | null;
+  range: ActivityRange;
   filters: { q: string | null; month: string | null; prompt: string | null };
   months: string[];
   groups: { key: string; label: string; entries: JournalEntry[] }[];
@@ -127,7 +127,6 @@ export class MySpaceRequestError extends Error {
   constructor(
     message: string,
     readonly status: number,
-    readonly fields?: Record<string, string[]>,
   ) {
     super(message);
   }
@@ -136,14 +135,7 @@ export class MySpaceRequestError extends Error {
 function fail(result: ApiResult<unknown>): never {
   if (result.ok) throw new MySpaceRequestError('Unexpected response.', 0);
   const firstField = result.error.errors ? Object.values(result.error.errors)[0]?.[0] : undefined;
-  throw new MySpaceRequestError(firstField ?? result.error.message ?? 'Request failed.', result.status, result.error.errors);
-}
-
-export function isMoodEmotionValidationError(error: Error): boolean {
-  return error instanceof MySpaceRequestError && error.status === 422 && (
-    Object.keys(error.fields ?? {}).some((field) => field === 'emotions' || field.startsWith('emotions.'))
-    || error.message === 'An emotion is not allowed for this mood.'
-  );
+  throw new MySpaceRequestError(firstField ?? result.error.message ?? 'Request failed.', result.status);
 }
 
 function query(params: Record<string, string | number | undefined>): string {
@@ -181,26 +173,25 @@ export async function fetchActivitySummary(range: { from: string; to: string }):
   return result.data;
 }
 
-type EntriesPage<T> = { range: ActivityRange | null; entries: T[]; meta: PageMeta };
+type EntriesPage<T> = { range: ActivityRange; entries: T[]; meta: PageMeta };
 
 async function fetchEntries<T>(
   path: string,
-  params: { from?: string; to?: string; allTime?: boolean; page?: number; perPage?: number },
+  params: { from: string; to: string; page?: number; perPage?: number },
 ): Promise<EntriesPage<T>> {
   const result = await apiClient.get<EntriesPage<T> & { status: string }>(
-    `${path}${query({ from: params.from, to: params.to, all_time: params.allTime ? 1 : undefined, page: params.page, per_page: params.perPage })}`,
+    `${path}${query({ from: params.from, to: params.to, page: params.page, per_page: params.perPage })}`,
   );
   if (!result.ok) fail(result);
   return result.data;
 }
 
-export const fetchMoodEntries = (params: { from?: string; to?: string; allTime?: boolean; page?: number; perPage?: number }) =>
+export const fetchMoodEntries = (params: { from: string; to: string; page?: number; perPage?: number }) =>
   fetchEntries<MoodEntry>('/my/mood-checkins', params);
 
 export async function fetchJournalEntries(params: {
-  from?: string;
-  to?: string;
-  allTime?: boolean;
+  from: string;
+  to: string;
   page?: number;
   perPage?: number;
   q?: string;
@@ -211,7 +202,6 @@ export async function fetchJournalEntries(params: {
     `/my/journal-entries${query({
       from: params.from,
       to: params.to,
-      all_time: params.allTime ? 1 : undefined,
       page: params.page,
       per_page: params.perPage,
       q: params.q,
@@ -228,23 +218,19 @@ export async function fetchJournalEntries(params: {
   };
 }
 
-export async function fetchJournalEntry(id: number): Promise<JournalEntry & { body: string }> {
+export async function fetchJournalEntry(id: number): Promise<JournalEntry> {
   const result = await apiClient.get<{ status: string; entry: JournalEntry }>(`/my/journal-entries/${id}`);
   if (!result.ok) fail(result);
-  const entry = result.data.entry;
-  if (entry?.id !== id || typeof entry.body !== 'string') {
-    throw new MySpaceRequestError('The requested journal entry could not be loaded.', 0);
-  }
-  return { ...entry, body: entry.body };
+  return result.data.entry;
 }
 
-export const fetchGratitudeEntries = (params: { from?: string; to?: string; allTime?: boolean; page?: number; perPage?: number }) =>
+export const fetchGratitudeEntries = (params: { from: string; to: string; page?: number; perPage?: number }) =>
   fetchEntries<GratitudeEntry>('/my/gratitude-entries', params);
 
 export type PsychologyOptions = {
   mood: {
     open: boolean;
-    moods: { key: string; label: string; caption: string; tone: MoodTone; emotion_keys?: string[] }[];
+    moods: { key: string; label: string; caption: string; tone: MoodTone }[];
     emotion_groups: { tone: MoodTone; emotions: { key: string; label: string }[] }[];
     min_emotions: number;
     max_emotions: number;

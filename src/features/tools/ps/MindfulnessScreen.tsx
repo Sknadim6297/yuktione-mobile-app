@@ -9,6 +9,7 @@ import { FadeInView, PressableScale } from '@/components/motion';
 import { newCompletionKey, useAccountScope } from '@/features/customer/myspace/accountData';
 import { SignInToSave } from '@/features/customer/myspace/AccountTools';
 import { CustomerPage, IconButton } from '@/features/customer/ui';
+import { AccessNote } from '@/features/tools/ToolDetailParts';
 import { MindfulnessTimerRing } from '@/features/tools/chrome/MindfulnessTimerRing';
 import { ToolResultHero } from '@/features/tools/chrome/ToolResultHero';
 import { ToolStepHeader } from '@/features/tools/chrome/ToolStepHeader';
@@ -270,6 +271,8 @@ export function MindfulnessScreen() {
               ink={toolPalette.navy}
               heroWash="mint"
             />
+            <AccessNote slug={WEBSITE_SLUG} />
+
             {phase === 'history' ? (
               <PsHistoryPanel
                 enabled={account.enabled}
