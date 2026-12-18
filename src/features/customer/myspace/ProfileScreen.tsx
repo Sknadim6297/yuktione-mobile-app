@@ -123,9 +123,12 @@ export function PersonalInfoScreen() {
         icon={options.icon}
         value={draft?.[key] ?? ''}
         onChangeText={(value) => {
-          if (!draft) return;
-          setEdits({ ...draft, [key]: value });
-          if (errors[key]) setErrors({ ...errors, [key]: undefined });
+          setEdits((current) => {
+            const base = current ?? saved;
+            if (!base) return current;
+            return { ...base, [key]: value };
+          });
+          if (errors[key]) setErrors((current) => ({ ...current, [key]: undefined }));
           setBanner(null);
         }}
         placeholder={rule.label}
@@ -137,7 +140,7 @@ export function PersonalInfoScreen() {
         textAlignVertical={options.multiline ? 'top' : 'center'}
         maxLength={rule.max}
         error={errors[key]}
-        editable={!saving}
+        editable={!saving && !imageUploading}
       />
     );
   };
@@ -146,6 +149,11 @@ export function PersonalInfoScreen() {
     setEdits(null);
     setErrors({});
     setBanner(null);
+  };
+
+  const applyUser = (user: ApiUser) => {
+    customerActions.signInFromApi(user);
+    queryClient.setQueryData(profileQueryKey(user.id), user);
   };
 
   const changePhoto = async () => {
@@ -183,17 +191,19 @@ export function PersonalInfoScreen() {
         });
         return;
       }
-      customerActions.signInFromApi(result.user);
-      queryClient.setQueryData(profileQueryKey(result.user.id), result.user);
+      applyUser(result.user);
       setPreviewUri(null);
       setBanner({ tone: 'success', text: result.message });
+    } catch {
+      setPreviewUri(null);
+      setBanner({ tone: 'error', text: 'Could not upload your photo. Please try again.' });
     } finally {
       setImageUploading(false);
     }
   };
 
   const save = async () => {
-    if (!draft || saving) return;
+    if (!draft || saving || imageUploading) return;
     const found = validate(draft);
     setErrors(found);
     if (Object.keys(found).length) {
@@ -203,12 +213,14 @@ export function PersonalInfoScreen() {
     setSaving(true);
     setBanner(null);
     try {
+      // Always send every editable field (including empty strings) so Laravel sees
+      // explicit clears via exists() and stays in sync with the website form.
       const result = await updateProfile({
         name: draft.name.trim(),
         email: draft.email.trim(),
-        phone: draft.phone.trim() || undefined,
-        address: draft.address.trim() || undefined,
-        notes: draft.notes.trim() || undefined,
+        phone: draft.phone.trim(),
+        address: draft.address.trim(),
+        notes: draft.notes.trim(),
         city: draft.city.trim(),
         state: draft.state.trim(),
         zip_code: draft.zip_code.trim(),
@@ -231,11 +243,12 @@ export function PersonalInfoScreen() {
         });
         return;
       }
-      customerActions.signInFromApi(result.user);
-      queryClient.setQueryData(profileQueryKey(result.user.id), result.user);
+      applyUser(result.user);
       setEdits(null);
       setErrors({});
       setBanner({ tone: 'success', text: result.message });
+    } catch {
+      setBanner({ tone: 'error', text: 'Could not save your profile. Please try again.' });
     } finally {
       setSaving(false);
     }
@@ -364,12 +377,17 @@ export function PersonalInfoScreen() {
           ) : null}
 
           <View style={styles.buttons}>
-            <SecondaryButton label="Cancel" onPress={cancel} disabled={!dirty || saving} style={styles.button} />
+            <SecondaryButton
+              label="Cancel"
+              onPress={cancel}
+              disabled={!dirty || saving || imageUploading}
+              style={styles.button}
+            />
             <PrimaryButton
               label="Save Changes"
               icon="checkmark"
               onPress={() => void save()}
-              disabled={!dirty}
+              disabled={!dirty || imageUploading}
               loading={saving}
               style={styles.button}
             />
@@ -424,7 +442,7 @@ const styles = StyleSheet.create({
   completionLabel: { fontFamily: customerFonts.medium, fontSize: 13, color: brand.ink },
   completionValue: { fontFamily: customerFonts.semibold, fontSize: 13, color: brand.plum },
   track: { height: 8, borderRadius: 4, backgroundColor: brand.plumSoftDeep, overflow: 'hidden' },
-  fill: { height: 8, borderRadius: 4, backgroundColor: brand.plum },
+  fill: { height: 8, borderRadius: 4, backgroundColor: brand.plum, alignSelf: 'flex-start', maxWidth: '100%' },
   photoLink: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,4 +1,5 @@
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import * as Linking from 'expo-linking';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -11,6 +12,11 @@ import '@/utils/webAlert';
 import { ScreenTourBar } from '@/components/preview/ScreenTourBar';
 import { LoadingState } from '@/components/ui';
 import { FRONTEND_ONLY } from '@/constants/frontendOnly';
+import { AppUpdateGate } from '@/features/updates/AppUpdateGate';
+import {
+  extractReferralCodeFromUrl,
+  setPendingReferralCode,
+} from '@/features/referrals/referralCaptureStore';
 import { useBrandFonts } from '@/hooks/useBrandFonts';
 import { unlockUiPreview } from '@/features/preview/uiPreviewSession';
 import { colors } from '@/theme';
@@ -52,6 +58,17 @@ export default function RootLayout() {
     return () => subscription.remove();
   }, []);
 
+  useEffect(() => {
+    const capture = (url: string | null) => {
+      if (!url) return;
+      const code = extractReferralCodeFromUrl(url);
+      if (code) void setPendingReferralCode(code);
+    };
+    void Linking.getInitialURL().then(capture);
+    const sub = Linking.addEventListener('url', ({ url }) => capture(url));
+    return () => sub.remove();
+  }, []);
+
   if (!fontsLoaded) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background.canvas }}>
@@ -73,6 +90,7 @@ export default function RootLayout() {
                 animation: 'fade',
               }}
             />
+            <AppUpdateGate />
             <ScreenTourBar />
           </View>
         </QueryClientProvider>

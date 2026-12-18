@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 
 import { PrimaryButton, SecondaryButton } from '@/components/brand';
@@ -12,6 +12,7 @@ import { CustomerPage, IconButton } from '@/features/customer/ui';
 import { AccessNote } from '@/features/tools/ToolDetailParts';
 import { ToolResultCard, ToolResultHero } from '@/features/tools/chrome/ToolResultHero';
 import { ToolStepHeader } from '@/features/tools/chrome/ToolStepHeader';
+import { useSavedToolDeepLink } from '@/features/tools/useSavedToolDeepLink';
 import { ErrorBox, PsHistoryPanel, PsOptionsGate, goBackHome, psStyles } from '@/features/tools/ps/psShared';
 import {
   calculatePs,
@@ -49,6 +50,12 @@ export function ValuesFinderScreen() {
   const [plans, setPlans] = useState<PsUserPlan[]>([]);
   const [newPlanText, setNewPlanText] = useState('');
   const [error, setError] = useState<string | null>(null);
+
+  const openSaved = useCallback((id: number) => {
+    setDetailId(id);
+    setStep('detail');
+  }, []);
+  useSavedToolDeepLink(openSaved);
 
   const optionsQuery = useQuery({
     queryKey: ['v1', 'ps', routeSlug, 'options'],

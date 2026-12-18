@@ -28,7 +28,6 @@ import { Skeleton } from '@/features/customer/home/media';
 import { useCustomerState } from '@/features/customer/store';
 import { BottomNav, IconButton } from '@/features/customer/ui';
 import { useSignOut } from '@/features/customer/useSignOut';
-import { openWebsitePath } from '@/services/website/openWebsite';
 import { brand, customer } from '@/theme';
 
 const MAX_FRAME = 640;
@@ -36,6 +35,12 @@ const MAX_FRAME = 640;
 const goBookings = () => router.push('/(tabs)/bookings');
 const goProfile = () => router.push('/account/personal-info');
 const goHistory = () => router.push({ pathname: '/account/tool-history', params: { kind: 'moods' } });
+const goSavedTools = () => router.push('/account/saved-tools');
+const goReferAndEarn = () => router.push('/account/refer-and-earn');
+const goBilling = () => router.push('/account/billing');
+const goBookingChats = () => router.push('/account/chats/index');
+const goAdditionalServices = () => router.push('/account/additional-services/index');
+const goSupportChat = () => router.push('/account/support-chat');
 const goSettings = () => router.push('/account/settings');
 const goHelp = () => router.push('/account/help');
 
@@ -226,9 +231,8 @@ function SignedInSpace() {
           first
           icon="bookmark-outline"
           title="Saved tools"
-          subtitle="Your saved tool results, kept on the website"
-          external
-          onPress={() => void openWebsitePath('customerSavedTools')}
+          subtitle="Your saved tool results from the app and website"
+          onPress={goSavedTools}
         />
         <MenuItem icon="time-outline" title="Tool history" subtitle="Your past tool results" onPress={goHistory} />
         <MenuItem
@@ -239,54 +243,41 @@ function SignedInSpace() {
         />
         <MenuItem icon="people-outline" title="My profile" subtitle="View and update your profile" onPress={goProfile} />
         <MenuItem
-          icon="settings-outline"
-          title="Account settings"
-          subtitle="App details, device data and notifications"
-          onPress={goSettings}
-        />
-        <MenuItem
           icon="shield-checkmark-outline"
           title="Privacy & security"
           subtitle="Password, signed-in device and policies"
           onPress={() => router.push('/account/security')}
         />
         <MenuItem icon="help-circle-outline" title="Help & support" subtitle="WhatsApp, form, and FAQ" onPress={goHelp} />
-      </MenuCard>
-
-      <MenuCard label="More on the website">
-        <MenuItem
-          first
-          icon="receipt-outline"
-          title="Billing"
-          subtitle="Payments and invoices"
-          external
-          onPress={() => void openWebsitePath('customerBilling')}
-        />
         <MenuItem
           icon="gift-outline"
           title="Refer & earn"
-          subtitle="Yukti Points and referrals"
-          external
-          onPress={() => void openWebsitePath('customerReferEarn')}
+          subtitle="Invite friends and track referral credit"
+          onPress={goReferAndEarn}
+        />
+        <MenuItem
+          icon="receipt-outline"
+          title="Billing"
+          subtitle="Payments and invoices"
+          onPress={goBilling}
         />
         <MenuItem
           icon="chatbubbles-outline"
           title="Booking messages"
           subtitle="Chat with your expert about a booking"
-          onPress={() => router.push('/account/chats/index')}
+          onPress={goBookingChats}
         />
         <MenuItem
           icon="add-circle-outline"
           title="Additional services"
           subtitle="Requests, negotiation, and payment status"
-          onPress={() => router.push('/account/additional-services/index')}
+          onPress={goAdditionalServices}
         />
         <MenuItem
           icon="headset-outline"
           title="Message support"
-          subtitle="Chat with the YuktiOne team on the website"
-          external
-          onPress={() => void openWebsitePath('customerSupportChat')}
+          subtitle="Chat with the YuktiOne team"
+          onPress={goSupportChat}
         />
       </MenuCard>
 

@@ -14,6 +14,10 @@ import {
 } from '@/features/auth/pendingRegistrationStore';
 import { customerActions } from '@/features/customer/store';
 import { unlockUiPreview } from '@/features/preview/uiPreviewSession';
+import {
+  clearPendingReferralCode,
+  getPendingReferralCode,
+} from '@/features/referrals/referralCaptureStore';
 import { completeCustomerRegistration, loginCustomer } from '@/services/api/auth';
 import { brand, customerFonts } from '@/theme';
 
@@ -93,10 +97,12 @@ export function SetPasswordScreen() {
     setSubmitting(true);
     setNotice(undefined);
     try {
+      const referralCode = await getPendingReferralCode();
       const result = await completeCustomerRegistration({
         user_id: pending.userId,
         password,
         password_confirmation: confirm,
+        referral_code: referralCode,
       });
       if (!result.ok) {
         setNotice({ tone: 'error', message: result.message });
@@ -105,6 +111,7 @@ export function SetPasswordScreen() {
 
       const email = (result.email ?? pending.email).trim().toLowerCase();
       clearPendingRegistration();
+      await clearPendingReferralCode();
 
       // Sign them in right away so they land in the app, not back on a form.
       const login = await loginCustomer({ email, password, forceLogin: true }).catch(() => null);

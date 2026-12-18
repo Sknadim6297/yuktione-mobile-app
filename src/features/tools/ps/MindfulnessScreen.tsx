@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
@@ -14,6 +14,7 @@ import { MindfulnessTimerRing } from '@/features/tools/chrome/MindfulnessTimerRi
 import { ToolResultHero } from '@/features/tools/chrome/ToolResultHero';
 import { ToolStepHeader } from '@/features/tools/chrome/ToolStepHeader';
 import { MindfulnessMedia } from '@/features/tools/ps/MindfulnessMedia';
+import { useSavedToolDeepLink } from '@/features/tools/useSavedToolDeepLink';
 import { ErrorBox, PsHistoryPanel, PsOptionsGate, goBackHome, psStyles } from '@/features/tools/ps/psShared';
 import {
   calculatePs,
@@ -58,6 +59,12 @@ export function MindfulnessScreen() {
   const [error, setError] = useState<string | null>(null);
   const [category, setCategory] = useState<string>('all');
   const [voiceOn, setVoiceOn] = useState(false);
+
+  const openSaved = useCallback((id: number) => {
+    setDetailId(id);
+    setPhase('detail');
+  }, []);
+  useSavedToolDeepLink(openSaved);
 
   const [timerRunning, setTimerRunning] = useState(false);
   const [elapsed, setElapsed] = useState(0);

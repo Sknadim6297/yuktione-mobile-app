@@ -8,7 +8,12 @@ export type PickedProfileImage = {
 };
 
 function mimeFromUri(uri: string, pickerMime?: string): string {
-  if (pickerMime && pickerMime.startsWith('image/')) return pickerMime;
+  const normalized = (pickerMime || '').toLowerCase();
+  if (normalized === 'image/jpg' || normalized === 'image/jpeg') return 'image/jpeg';
+  if (normalized === 'image/png' || normalized === 'image/gif' || normalized === 'image/webp') {
+    return normalized;
+  }
+  if (normalized.startsWith('image/')) return normalized;
   const lower = uri.toLowerCase();
   if (lower.endsWith('.png')) return 'image/png';
   if (lower.endsWith('.gif')) return 'image/gif';

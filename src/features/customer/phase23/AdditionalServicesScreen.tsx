@@ -10,7 +10,6 @@ import { formatInr } from '@/features/customer/content';
 import { Card, EmptyNote, myspace } from '@/features/customer/myspace/parts';
 import { useCustomerState } from '@/features/customer/store';
 import { ChipRow, CustomerPage, TealButton } from '@/features/customer/ui';
-import { openOriginPath } from '@/services/website/openWebsite';
 import {
   confirmAdditionalService,
   createAdditionalServiceOrder,
@@ -346,8 +345,8 @@ function ServiceBody({
 
       {item.consulting_status === 'done' && item.payment_status === 'paid' ? (
         <TealButton
-          label="Open invoice on the website"
-          onPress={() => void openOriginPath(`/user/additional-services/${item.id}`)}
+          label="View billing & invoices"
+          onPress={() => router.push('/account/billing')}
         />
       ) : null}
     </View>

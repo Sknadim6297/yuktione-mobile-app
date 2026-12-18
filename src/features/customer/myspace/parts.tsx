@@ -3,12 +3,13 @@ import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { buildOriginUrl, isApiConfigured } from '@/constants/config';
+import { isApiConfigured } from '@/constants/config';
 import { FRONTEND_ONLY } from '@/constants/frontendOnly';
 import { customerActions, useCustomerState } from '@/features/customer/store';
 import type { ApiUser } from '@/services/api/auth';
 import { fetchProfile } from '@/services/api/profile';
 import { clearAuthToken } from '@/services/api/tokenStorage';
+import { resolveImageUrl } from '@/services/media/imageUrl';
 import { EmptyMark } from '@/components/brand';
 import { customer, customerFonts } from '@/theme';
 
@@ -50,27 +51,86 @@ export function useProfileQuery(enabled: boolean) {
   });
 }
 
-/** Mirrors the website customer dashboard: 8 fields from users + customer_profiles. */
+/**
+ * Same 8 fields as the website customer dashboard
+ * (`resources/views/customer/index.blade.php` `$profileFields`).
+ * Notes stay optional and are not part of completion.
+ */
+export const PROFILE_COMPLETION_FIELDS = [
+  'name',
+  'email',
+  'phone',
+  'address',
+  'city',
+  'state',
+  'zip_code',
+  'profile_image',
+] as const;
+
+const PROFILE_COMPLETION_FIELD_COUNT = PROFILE_COMPLETION_FIELDS.length;
+
+/** Paths that ImageHelper may serve as placeholders — never treat as a real photo. */
+const DEFAULT_AVATAR_PATHS = new Set([
+  'frontend/assets/img/avatar.jpg',
+  'img/default-avatar.png',
+  'frontend/assets/img/lazy-placeholder.png',
+]);
+
+const PLACEHOLDER_VALUES = new Set([
+  '-',
+  '--',
+  'n/a',
+  'na',
+  'none',
+  'null',
+  'undefined',
+  'not set',
+  'tbd',
+]);
+
+/** Mirrors Laravel `filled()` for profile completion, plus placeholder / default-avatar guards. */
+export function isProfileFieldComplete(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  if (PLACEHOLDER_VALUES.has(trimmed.toLowerCase())) return false;
+
+  const normalizedPath = trimmed.replace(/^\/+/, '').replace(/\\/g, '/').split('?')[0]?.toLowerCase() ?? '';
+  if (DEFAULT_AVATAR_PATHS.has(normalizedPath)) return false;
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const path = new URL(trimmed).pathname.replace(/^\/+/, '').toLowerCase();
+      if (DEFAULT_AVATAR_PATHS.has(path)) return false;
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** Dynamic completion from saved users + customer_profiles data (never hardcoded). */
 export function profileCompletion(user: ApiUser): number {
   const profile = user.customer_profile;
-  const fields = [
+  // Phone: prefer customer_profiles.phone (website), fall back to users.phone when profile row lags.
+  const phone = profile?.phone || user.phone;
+  const fields: unknown[] = [
     user.name,
     user.email,
-    profile?.phone,
+    phone,
     profile?.address,
     profile?.city,
     profile?.state,
     profile?.zip_code,
     profile?.profile_image,
   ];
-  const filled = fields.filter((value) => typeof value === 'string' && value.trim() !== '').length;
-  return Math.round((filled / fields.length) * 100);
+  const filled = fields.reduce((count, value) => count + (isProfileFieldComplete(value) ? 1 : 0), 0);
+  return Math.min(100, Math.max(0, Math.round((filled / PROFILE_COMPLETION_FIELD_COUNT) * 100)));
 }
 
 export function profileImageUrl(user: ApiUser | undefined): string | null {
-  const path = user?.customer_profile?.profile_image?.trim();
-  if (!path) return null;
-  return /^https?:\/\//i.test(path) ? path : buildOriginUrl(path);
+  const profile = user?.customer_profile;
+  const preferred = profile?.profile_image_url?.trim() || profile?.profile_image?.trim() || '';
+  return resolveImageUrl(preferred || null);
 }
 
 export function greetingFor(date: Date): string {

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -26,6 +26,7 @@ import { SignInToSave } from '@/features/customer/myspace/AccountTools';
 import { CustomerPage, IconButton } from '@/features/customer/ui';
 import { ToolProgress } from '@/features/tools/chrome/ToolProgress';
 import { ToolStepHeader } from '@/features/tools/chrome/ToolStepHeader';
+import { useSavedToolDeepLink } from '@/features/tools/useSavedToolDeepLink';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import {
   completeCareerAssessment,
@@ -75,6 +76,12 @@ export function CareerInterestScreen() {
   const [savedAttemptId, setSavedAttemptId] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [viewAttemptId, setViewAttemptId] = useState<number | null>(null);
+
+  const openSaved = useCallback((id: number) => {
+    setViewAttemptId(id);
+    setStep('results');
+  }, []);
+  useSavedToolDeepLink(openSaved);
 
   const optionsQuery = useQuery({
     queryKey: ['v1', 'career-interest', 'options'],

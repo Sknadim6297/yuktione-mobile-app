@@ -9,8 +9,6 @@ import { RowSkeletons, SpaceEmpty } from '@/features/customer/myspace/SpaceParts
 import { useCustomerState } from '@/features/customer/store';
 import { CustomerPage } from '@/features/customer/ui';
 import type { GratitudeEntry, JournalEntry, MoodEntry, MoodTone } from '@/services/api/mySpace';
-import { openWebsitePath } from '@/services/website/openWebsite';
-import type { WebsitePathKey } from '@/constants';
 import { brand, customerFonts } from '@/theme';
 import { hapticSelection } from '@/services/feedback/haptics';
 
@@ -21,7 +19,6 @@ type Tab = {
   empty: string;
   tool: string;
   start: string;
-  website: WebsitePathKey;
 };
 
 const TABS: [Tab, Tab, Tab] = [
@@ -32,7 +29,6 @@ const TABS: [Tab, Tab, Tab] = [
     empty: 'No mood check-ins yet',
     tool: 'mood-check-in',
     start: 'Check in now',
-    website: 'moodHistory',
   },
   {
     kind: 'journal',
@@ -41,7 +37,6 @@ const TABS: [Tab, Tab, Tab] = [
     empty: 'No journal entries yet',
     tool: 'journal',
     start: 'Write an entry',
-    website: 'journalHistory',
   },
   {
     kind: 'gratitude',
@@ -50,7 +45,6 @@ const TABS: [Tab, Tab, Tab] = [
     empty: 'No gratitude entries yet',
     tool: 'gratitude',
     start: 'Add gratitude',
-    website: 'gratitudeHistory',
   },
 ];
 
@@ -186,10 +180,6 @@ export function ToolHistoryScreen() {
         <Text style={styles.count}>
           {total === undefined ? ' ' : `${total} ${total === 1 ? 'entry' : 'entries'}`}
         </Text>
-        <Pressable accessibilityRole="link" onPress={() => void openWebsitePath(tab.website)} hitSlop={8} style={styles.webLink}>
-          <Text style={styles.webLinkText}>Full history on website</Text>
-          <Ionicons name="open-outline" size={13} color={brand.plum} />
-        </Pressable>
       </View>
 
       {!enabled ? (
@@ -307,8 +297,6 @@ const styles = StyleSheet.create({
 
   toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   count: { fontFamily: customerFonts.semibold, fontSize: 14, color: brand.ink },
-  webLink: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  webLinkText: { fontFamily: customerFonts.semibold, fontSize: 12.5, color: brand.plum },
 
   list: { gap: 10 },
   monthBlock: { gap: 8 },

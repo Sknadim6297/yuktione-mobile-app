@@ -22,7 +22,6 @@ import {
   saveCustomerLead,
   sendRegistrationOtp,
 } from '@/services/api/auth';
-import { openWebsitePath } from '@/services/website/openWebsite';
 import { brand, customerFonts } from '@/theme';
 
 const NO_API = 'The app is not connected to the YuktiOne server yet. Please try again later.';
@@ -360,11 +359,11 @@ export function SignUpScreen() {
           </View>
           <Text style={styles.termsText}>
             I agree to the{' '}
-            <Text style={styles.termsLink} onPress={() => void openWebsitePath('terms')}>
+            <Text style={styles.termsLink} onPress={() => router.push('/account/terms')}>
               Terms & Conditions
             </Text>{' '}
             and{' '}
-            <Text style={styles.termsLink} onPress={() => void openWebsitePath('privacy')}>
+            <Text style={styles.termsLink} onPress={() => router.push('/account/privacy')}>
               Privacy Policy
             </Text>
             .

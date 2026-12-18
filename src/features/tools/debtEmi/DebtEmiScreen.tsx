@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   BackHandler,
@@ -26,6 +26,7 @@ import { FadeInView, PressableScale } from '@/components/motion';
 import { formatStamp, newCompletionKey, useAccountScope } from '@/features/customer/myspace/accountData';
 import { SignInToSave } from '@/features/customer/myspace/AccountTools';
 import { CustomerPage, IconButton } from '@/features/customer/ui';
+import { useSavedToolDeepLink } from '@/features/tools/useSavedToolDeepLink';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { MySpaceRequestError } from '@/services/api/mySpace';
 import {
@@ -83,6 +84,11 @@ export function DebtEmiScreen() {
   const [savedId, setSavedId] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [historyFilter, setHistoryFilter] = useState<'saved' | 'all'>('saved');
+
+  const openSaved = useCallback((_id: number) => {
+    setStep('history');
+  }, []);
+  useSavedToolDeepLink(openSaved);
 
   const optionsQuery = useQuery({
     queryKey: ['v1', 'pfm', 'debt-emi', 'options'],

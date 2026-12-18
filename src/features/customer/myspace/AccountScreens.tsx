@@ -18,7 +18,6 @@ import { CustomerPage, TealButton } from '@/features/customer/ui';
 import { useSignOut } from '@/features/customer/useSignOut';
 import { requestPasswordReset } from '@/services/api/auth';
 import type { MyNotification } from '@/services/api/mySpace';
-import { openWebsitePath } from '@/services/website/openWebsite';
 import { customer, customerFonts } from '@/theme';
 
 function PageIntro({ title, intro }: { title: string; intro: string }) {
@@ -99,10 +98,10 @@ export function SecurityScreen() {
           <Text style={styles.dangerText}>{busy ? 'Signing out…' : 'Sign out of this device'}</Text>
         </Pressable>
       </Card>
-      <Card title="Policies" source="website">
+      <Card title="Policies" source="account">
         <View>
-          <MenuRow icon="document-lock-outline" label="Privacy policy" external onPress={() => void openWebsitePath('privacy')} />
-          <MenuRow icon="document-text-outline" label="Terms & conditions" external last onPress={() => void openWebsitePath('terms')} />
+          <MenuRow icon="document-lock-outline" label="Privacy policy" onPress={() => router.push('/account/privacy')} />
+          <MenuRow icon="document-text-outline" label="Terms & conditions" last onPress={() => router.push('/account/terms')} />
         </View>
       </Card>
     </CustomerPage>
@@ -134,31 +133,27 @@ export function HelpScreen() {
           <MenuRow
             icon="create-outline"
             label="Send a help message"
-            detail="WhatsApp alternative form on the website"
-            external
-            onPress={() => void openWebsitePath('help')}
+            detail="In-app form to the YuktiOne team"
+            onPress={() => router.push('/account/help-message')}
           />
           <MenuRow
             icon="chatbubbles-outline"
             label="Message support"
-            detail="Your support conversation on the website"
-            external
-            onPress={() => void openWebsitePath('customerSupportChat')}
+            detail="Your support conversation in the app"
+            onPress={() => router.push('/account/support-chat')}
           />
           <MenuRow
             icon="help-circle-outline"
             label="FAQ"
             detail="Answers to common questions"
-            external
-            onPress={() => void openWebsitePath('faq')}
+            onPress={() => router.push('/account/faq')}
           />
           <MenuRow
             icon="mail-outline"
             label="Contact us"
             detail="Send a message to the YuktiOne team"
-            external
             last
-            onPress={() => void openWebsitePath('contact')}
+            onPress={() => router.push('/account/contact')}
           />
         </View>
       </Card>

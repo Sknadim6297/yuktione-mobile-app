@@ -15,6 +15,8 @@ export type ApiCustomerProfile = {
   state?: string | null;
   zip_code?: string | null;
   profile_image?: string | null;
+  /** Absolute or host-relative URL from the API (preferred for display). */
+  profile_image_url?: string | null;
 };
 
 export type ApiUser = {
@@ -278,10 +280,20 @@ export async function completeCustomerRegistration(input: {
   user_id: number;
   password: string;
   password_confirmation: string;
+  referral_code?: string | null;
 }): Promise<{ ok: true; message: string; email?: string } | { ok: false; message: string }> {
+  const payload: Record<string, string | number> = {
+    user_id: input.user_id,
+    password: input.password,
+    password_confirmation: input.password_confirmation,
+  };
+  const referral = input.referral_code?.trim();
+  if (referral) {
+    payload.referral_code = referral.toUpperCase();
+  }
   const result = await apiClient.post<AuthStatusResponse>(
     '/auth/register/complete',
-    input,
+    payload,
     false,
     'v1',
   );

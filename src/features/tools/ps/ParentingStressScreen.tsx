@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 
 import { PrimaryButton, SecondaryButton } from '@/components/brand';
@@ -11,6 +11,7 @@ import { CustomerPage, IconButton } from '@/features/customer/ui';
 import { AccessNote } from '@/features/tools/ToolDetailParts';
 import { ToolResultCard, ToolResultHero } from '@/features/tools/chrome/ToolResultHero';
 import { ToolStepHeader } from '@/features/tools/chrome/ToolStepHeader';
+import { useSavedToolDeepLink } from '@/features/tools/useSavedToolDeepLink';
 import { ErrorBox, PsHistoryPanel, PsOptionsGate, goBackHome, psStyles } from '@/features/tools/ps/psShared';
 import { MySpaceRequestError } from '@/services/api/mySpace';
 import {
@@ -44,6 +45,12 @@ export function ParentingStressScreen() {
   const [savedId, setSavedId] = useState<number | null>(null);
   const [detailId, setDetailId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const openSaved = useCallback((id: number) => {
+    setDetailId(id);
+    setStep('detail');
+  }, []);
+  useSavedToolDeepLink(openSaved);
 
   const optionsQuery = useQuery({
     queryKey: ['v1', 'ps', routeSlug, 'options'],

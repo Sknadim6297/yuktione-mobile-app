@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -21,6 +21,7 @@ import { CustomerPage, IconButton } from '@/features/customer/ui';
 import { AccessNote } from '@/features/tools/ToolDetailParts';
 import { ToolSkeleton } from '@/features/tools/chrome/ToolSkeleton';
 import { ToolStepHeader } from '@/features/tools/chrome/ToolStepHeader';
+import { useSavedToolDeepLink } from '@/features/tools/useSavedToolDeepLink';
 import {
   emptyFormState,
   GOAL_TYPE_OPTIONS,
@@ -117,6 +118,12 @@ export function PfmToolScreen({ websiteSlug }: { websiteSlug: PfmWebsiteSlug }) 
   const [calc, setCalc] = useState<PfmCalculateResponse | null>(null);
   const [savedId, setSavedId] = useState<number | null>(null);
   const [detailId, setDetailId] = useState<number | null>(null);
+
+  const openSaved = useCallback((id: number) => {
+    setDetailId(id);
+    setView('detail');
+  }, []);
+  useSavedToolDeepLink(openSaved);
 
   const optionsQuery = useQuery({
     queryKey: ['v1', 'pfm', routeSlug, 'options'],
