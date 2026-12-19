@@ -1,54 +1,96 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { AuthShell, PrimaryButton, SecondaryButton } from '@/components/brand';
-import { openWebsitePath } from '@/services/website/openWebsite';
+import { AuthNotice } from '@/features/auth/AuthParts';
+import { ApplicationDocuments } from '@/features/professional/application/ApplicationDocuments';
+import { professionalRouteForStatus } from '@/features/professional/session';
+import {
+  fetchApplicationStatus,
+  fetchProfessionalMe,
+  logoutProfessional,
+} from '@/services/api/professionalAuth';
+import {
+  fetchProfessionalApplication,
+  type ApplicationDocument,
+} from '@/services/api/professionalRegistration';
 import { brand, customerFonts } from '@/theme';
 
 export default function ProfessionalRejectedScreen() {
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reason, setReason] = useState('No rejection reason was provided. Please review your details and documents, then resubmit.');
+  const [documents, setDocuments] = useState<ApplicationDocument[]>([]);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const me = await fetchProfessionalMe();
+    if (!me.ok) {
+      router.replace('/auth?role=professional');
+      return;
+    }
+    const status = await fetchApplicationStatus();
+    if (!status.ok) {
+      setError(status.error.message ?? 'Could not load your application status.');
+      setLoading(false);
+      return;
+    }
+    if (status.data.application_status !== 'rejected') {
+      router.replace(professionalRouteForStatus(status.data.application_status, status.data.active !== false));
+      return;
+    }
+    if (status.data.rejection_reason?.trim()) {
+      setReason(status.data.rejection_reason.trim());
+    }
+    const application = await fetchProfessionalApplication();
+    setDocuments(application.ok ? application.data.documents : status.data.documents ?? []);
+    setLoading(false);
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
+
+  const onLogout = async () => {
+    await logoutProfessional();
+    router.replace('/auth?role=professional');
+  };
+
   return (
     <AuthShell
       badge="Needs updates"
       title="Your application needs updates"
-      lead="Review the reason on the website, update your details and resubmit"
-      onBack={() => (router.canGoBack() ? router.back() : router.replace('/professional/login'))}
-      footer={
-        <SecondaryButton
-          label="View pending status"
-          onPress={() => router.replace('/professional/status/pending')}
-        />
-      }
+      lead="Review the rejection feedback, then resubmit the corrected details and documents."
+      footer={<SecondaryButton label="Sign out" onPress={() => void onLogout()} />}
     >
-      <View style={styles.panel}>
-        <View style={styles.iconWrap}>
-          <Ionicons name="document-text-outline" size={22} color="#C4314B" />
-        </View>
-        <Text style={styles.panelTitle}>Rejection reason</Text>
-        <Text style={styles.panelBody}>
-          Reasons come from the server when available. No invented reason is shown here.
-        </Text>
-      </View>
-
-      <View style={styles.note}>
-        <Ionicons name="information-circle-outline" size={18} color={brand.plum} />
-        <Text style={styles.noteText}>
-          Resubmission accepts updated profile fields and documents on the website, then returns status to pending.
-        </Text>
-      </View>
-
-      <PrimaryButton
-        label="Open website to resubmit"
-        icon="open-outline"
-        iconPosition="end"
-        onPress={() =>
-          void openWebsitePath('professionalRegister', {
-            title: 'Resubmit application',
-            message:
-              'Mobile resubmit APIs are not ready. Open the website registration flow to update profile details and documents.',
-          })
-        }
-      />
+      {loading ? <ActivityIndicator color={brand.plum} /> : null}
+      {error ? <AuthNotice tone="error" message={error} action={{ label: 'Try again', onPress: () => void load() }} /> : null}
+      {!loading && !error ? (
+        <>
+          <View style={styles.panel}>
+            <View style={styles.iconWrap}>
+              <Ionicons name="document-text-outline" size={22} color="#C4314B" />
+            </View>
+            <Text style={styles.panelTitle}>Rejection reason</Text>
+            <Text style={styles.panelBody}>{reason}</Text>
+          </View>
+          <View style={styles.docs}>
+            <Text style={styles.docsTitle}>Documents on file</Text>
+            <ApplicationDocuments documents={documents} />
+          </View>
+          <PrimaryButton
+            label="Update and resubmit"
+            icon="create-outline"
+            onPress={() => router.push('/professional/status/resubmit' as never)}
+          />
+        </>
+      ) : null}
+      <PrimaryButton label="Refresh status" icon="refresh-outline" onPress={() => void load()} />
     </AuthShell>
   );
 }
@@ -81,21 +123,10 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     color: brand.grey,
   },
-  note: {
-    flexDirection: 'row',
-    gap: 8,
-    alignItems: 'flex-start',
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: brand.divider,
-    backgroundColor: brand.pearl,
-    padding: 12,
-  },
-  noteText: {
-    flex: 1,
-    fontFamily: customerFonts.regular,
-    fontSize: 13,
-    lineHeight: 18,
-    color: brand.grey,
+  docs: { gap: 8 },
+  docsTitle: {
+    fontFamily: customerFonts.semibold,
+    fontSize: 14,
+    color: brand.ink,
   },
 });

@@ -132,6 +132,12 @@ export class MySpaceRequestError extends Error {
   }
 }
 
+/** Mood save failed because the selected emotions are not valid for the current mood. */
+export function isMoodEmotionValidationError(error: unknown): boolean {
+  if (!(error instanceof MySpaceRequestError) || error.status !== 422) return false;
+  return /emotion/i.test(error.message);
+}
+
 function fail(result: ApiResult<unknown>): never {
   if (result.ok) throw new MySpaceRequestError('Unexpected response.', 0);
   const firstField = result.error.errors ? Object.values(result.error.errors)[0]?.[0] : undefined;
@@ -230,7 +236,7 @@ export const fetchGratitudeEntries = (params: { from: string; to: string; page?:
 export type PsychologyOptions = {
   mood: {
     open: boolean;
-    moods: { key: string; label: string; caption: string; tone: MoodTone }[];
+    moods: { key: string; label: string; caption: string; tone: MoodTone; emotion_keys: string[] }[];
     emotion_groups: { tone: MoodTone; emotions: { key: string; label: string }[] }[];
     min_emotions: number;
     max_emotions: number;

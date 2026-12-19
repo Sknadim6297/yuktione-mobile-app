@@ -359,10 +359,10 @@ export function AvailabilityExplorerScreen() {
             }}
           />
           <Button
-            title="Professional register (website)"
+            title="Professional register"
             variant="ghost"
             onPress={() => {
-              void openWebsitePath('professionalRegister');
+              router.push('/professional/register');
             }}
           />
           <Button

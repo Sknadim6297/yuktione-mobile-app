@@ -41,7 +41,7 @@ export async function fetchProfile(): Promise<
   if (!result.data.user) {
     return { ok: false, message: 'Profile response was incomplete.', status: result.status };
   }
-  return { ok: true; user: result.data.user };
+  return { ok: true, user: result.data.user };
 }
 
 export async function updateProfile(

@@ -54,22 +54,41 @@ function openBooking(id: number) {
  * Expert profile — website professionals/details/{id} (expert-profile.blade.php): hero with
  * availability, trust cards, About / Services / Reviews / Qualifications tabs and booking.
  */
-export function ExpertProfileDetailScreen({ id }: { id: string }) {
+export function ExpertProfileDetailScreen({
+  id,
+  previewExpert,
+  previewBanner,
+  bookingDisabled = false,
+  bookingDisabledReason,
+  onBack,
+  hideShare = false,
+}: {
+  id: string;
+  previewExpert?: ApiExpert | null;
+  previewBanner?: { label: string; detail: string } | null;
+  bookingDisabled?: boolean;
+  bookingDisabledReason?: string | null;
+  onBack?: () => void;
+  hideShare?: boolean;
+}) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const frame = Math.min(width, MAX_FRAME);
   const validId = /^\d+$/.test(id);
-  const detail = useExpertDetail(id);
-  const expert = detail.data;
+  const detail = useExpertDetail(previewExpert ? '' : id);
+  const expert = previewExpert ?? detail.data;
+  const back = onBack ?? goBack;
 
   const topBar = (
     <View style={[styles.topBar, { top: Math.max(insets.top, 10) }]} pointerEvents="box-none">
-      <RoundButton icon="chevron-back" label="Go back" onPress={goBack} />
-      {expert && CAN_SHARE ? <RoundButton icon="share-social-outline" label="Share profile" onPress={() => void shareExpert(expert)} /> : null}
+      <RoundButton icon="chevron-back" label="Go back" onPress={back} />
+      {expert && CAN_SHARE && !hideShare ? (
+        <RoundButton icon="share-social-outline" label="Share profile" onPress={() => void shareExpert(expert)} />
+      ) : null}
     </View>
   );
 
-  if (!EXPERTS_LIVE || !validId || (detail.isError && (detail.error as { status?: number }).status === 404)) {
+  if (!previewExpert && (!EXPERTS_LIVE || !validId || (detail.isError && (detail.error as { status?: number }).status === 404))) {
     return (
       <View style={[styles.page, styles.centerPage, { paddingTop: insets.top + 64 }]}>
         {topBar}
@@ -87,7 +106,7 @@ export function ExpertProfileDetailScreen({ id }: { id: string }) {
     );
   }
 
-  if (detail.isError) {
+  if (!previewExpert && detail.isError) {
     return (
       <View style={[styles.page, styles.centerPage, { paddingTop: insets.top + 64 }]}>
         {topBar}
@@ -116,7 +135,16 @@ export function ExpertProfileDetailScreen({ id }: { id: string }) {
     );
   }
 
-  return <ProfileBody expert={expert} frame={frame} topBar={topBar} />;
+  return (
+    <ProfileBody
+      expert={expert}
+      frame={frame}
+      topBar={topBar}
+      previewBanner={previewBanner}
+      bookingDisabled={bookingDisabled}
+      bookingDisabledReason={bookingDisabledReason}
+    />
+  );
 }
 
 async function shareExpert(expert: ApiExpert) {
@@ -133,9 +161,27 @@ async function shareExpert(expert: ApiExpert) {
   }
 }
 
-function ProfileBody({ expert, frame, topBar }: { expert: ApiExpert; frame: number; topBar: React.ReactNode }) {
+function ProfileBody({
+  expert,
+  frame,
+  topBar,
+  previewBanner,
+  bookingDisabled = false,
+  bookingDisabledReason,
+}: {
+  expert: ApiExpert;
+  frame: number;
+  topBar: React.ReactNode;
+  previewBanner?: { label: string; detail: string } | null;
+  bookingDisabled?: boolean;
+  bookingDisabledReason?: string | null;
+}) {
   const insets = useSafeAreaInsets();
-  const availability = useExpertAvailability(expert.id);
+  const availability = useExpertAvailability(expert.id, !bookingDisabled);
+  const startBooking = () => {
+    if (bookingDisabled) return;
+    openBooking(expert.id);
+  };
   const [tab, setTab] = useState<ProfileTab>('about');
   const role = expertRole(expert);
   const price = formatPrice(expert.lowest_session_price ?? expert.starting_price);
@@ -167,6 +213,12 @@ function ProfileBody({ expert, frame, topBar }: { expert: ApiExpert; frame: numb
   return (
     <View style={styles.page}>
       <ScrollView contentContainerStyle={{ paddingBottom: footerHeight + 16 }} showsVerticalScrollIndicator={false}>
+        {previewBanner ? (
+          <View style={[styles.previewBanner, { paddingTop: Math.max(insets.top, 12) + 52 }]}>
+            <Text style={styles.previewBannerTitle}>{previewBanner.label}</Text>
+            <Text style={styles.previewBannerDetail}>{previewBanner.detail}</Text>
+          </View>
+        ) : null}
         <View style={[styles.hero, { height: heroHeight }]}>
           <BrandGradient colors={[expertTint(expert.id), brand.plumSoft, brand.pearl]} angle={180} style={StyleSheet.absoluteFill} />
           <View style={[styles.frame, styles.heroFrame, { width: frame }]}>
@@ -258,7 +310,8 @@ function ProfileBody({ expert, frame, topBar }: { expert: ApiExpert; frame: numb
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Next available ${shortDate(next.date)}, ${nextTimes} open times. See all times`}
-              onPress={() => openBooking(expert.id)}
+              onPress={startBooking}
+              disabled={bookingDisabled}
               style={({ pressed }) => [styles.nextCard, pressed && styles.pressed]}
             >
               <View style={styles.nextIcon}>
@@ -318,8 +371,8 @@ function ProfileBody({ expert, frame, topBar }: { expert: ApiExpert; frame: numb
             <Section title="Services">
               {expert.service_description ? <Text style={styles.bodyText}>{expert.service_description}</Text> : null}
               {rates.length ? <PlanList rates={rates} showTotal /> : <Empty text="No services are published for booking yet." />}
-              {rates.length ? (
-                <Pressable accessibilityRole="button" onPress={() => openBooking(expert.id)} hitSlop={8}>
+              {rates.length && !bookingDisabled ? (
+                <Pressable accessibilityRole="button" onPress={startBooking} hitSlop={8}>
                   <Text style={styles.link}>Choose a plan and time</Text>
                 </Pressable>
               ) : null}
@@ -372,10 +425,15 @@ function ProfileBody({ expert, frame, topBar }: { expert: ApiExpert; frame: numb
           ) : null}
           <View style={styles.flexFill}>
             <PrimaryButton
-              label="Book a session"
+              label={bookingDisabled ? 'Booking unavailable' : 'Book a session'}
               icon="calendar"
-              onPress={() => openBooking(expert.id)}
-              accessibilityHint="Choose a plan, dates and times, then pay securely"
+              onPress={startBooking}
+              disabled={bookingDisabled}
+              accessibilityHint={
+                bookingDisabled
+                  ? bookingDisabledReason ?? 'This profile cannot accept bookings yet'
+                  : 'Choose a plan, dates and times, then pay securely'
+              }
             />
           </View>
         </View>
@@ -604,6 +662,14 @@ function Stat({ value, label }: { value: string; label: string }) {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: customer.canvas },
+  previewBanner: {
+    backgroundColor: '#FFF6E8',
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    gap: 4,
+  },
+  previewBannerTitle: { fontFamily: customerFonts.semibold, fontSize: 14, color: brand.ink },
+  previewBannerDetail: { fontFamily: customerFonts.regular, fontSize: 13, lineHeight: 18, color: brand.grey },
   centerPage: { paddingHorizontal: 16 },
   frame: { alignSelf: 'center', maxWidth: '100%' },
   flexFill: { flex: 1, minWidth: 0 },

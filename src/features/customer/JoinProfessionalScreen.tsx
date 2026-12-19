@@ -3,7 +3,6 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { FRONTEND_ONLY } from '@/constants/frontendOnly';
 import { openWebsitePath } from '@/services/website/openWebsite';
 import { BRAND_ASSETS } from '@/constants/brandAssets';
 import { CustomerPage, Heading, Subtitle, TealButton } from '@/features/customer/ui';
@@ -33,19 +32,9 @@ export function JoinProfessionalScreen() {
       footer={
         <View style={styles.footer}>
           <TealButton
-            label={FRONTEND_ONLY ? 'Preview application' : 'Apply on website'}
+            label="Apply in the app"
             icon="person-add-outline"
-            onPress={() => {
-              if (FRONTEND_ONLY) {
-                router.push('/professional/register');
-                return;
-              }
-              void openWebsitePath('professionalRegister', {
-                title: 'Apply as a professional',
-                message:
-                  'Registration, OTP, documents, and admin approval are on the YuktiOne website. The app does not submit or auto-approve applications.',
-              });
-            }}
+            onPress={() => router.push('/professional/register')}
           />
           <Text style={styles.footerNote}>
             Have questions?{' '}
@@ -62,7 +51,7 @@ export function JoinProfessionalScreen() {
               Contact support
             </Text>
           </Text>
-          <Pressable onPress={() => router.push('/professional/login')} hitSlop={8}>
+          <Pressable onPress={() => router.push('/auth?role=professional')} hitSlop={8}>
             <Text style={styles.footerNote}>Already registered? Sign in</Text>
           </Pressable>
         </View>
@@ -139,9 +128,7 @@ export function JoinProfessionalScreen() {
       </View>
 
       <Text style={styles.body}>
-        {FRONTEND_ONLY
-          ? 'Preview builds can walk through the in-app registration UI without submitting.'
-          : 'Production builds open the website registration flow. Dashboard access requires admin acceptance.'}
+        Applications stay pending until an admin reviews your details and documents. Approval is not instant.
       </Text>
     </CustomerPage>
   );

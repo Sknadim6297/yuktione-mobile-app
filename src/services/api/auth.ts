@@ -1,3 +1,4 @@
+import { clearActiveAuthRole, getActiveAuthRole, setActiveAuthRole } from '@/services/api/activeRoleStorage';
 import { apiClient, apiRequest, OTP_REQUEST_TIMEOUT_MS } from '@/services/api/client';
 import { clearAuthToken, setAuthToken } from '@/services/api/tokenStorage';
 import type { ApiResult } from '@/services/api/types';
@@ -98,6 +99,7 @@ export async function loginCustomer(input: {
 
   if (result.ok && result.data.status === 'success' && 'token' in result.data) {
     await setAuthToken(result.data.token);
+    await setActiveAuthRole('customer');
     return { kind: 'success', data: result.data };
   }
 
@@ -154,6 +156,10 @@ export async function logoutCustomer(): Promise<void> {
     // Always clear local token even if the network call fails.
   } finally {
     await clearAuthToken();
+    const role = await getActiveAuthRole();
+    if (role === 'customer') {
+      await clearActiveAuthRole();
+    }
   }
 }
 

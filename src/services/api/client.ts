@@ -217,6 +217,120 @@ export async function apiRequest<T>(
   }
 }
 
+const MULTIPART_TIMEOUT_MS = 120_000;
+
+/**
+ * Multipart uploads must not set Content-Type; the runtime adds the boundary.
+ * XMLHttpRequest is used so upload progress can be reported.
+ */
+export async function apiMultipartRequest<T>(options: {
+  path: string;
+  form: FormData;
+  method?: 'POST' | 'PUT' | 'PATCH';
+  auth?: boolean;
+  authRole?: 'customer' | 'professional';
+  timeoutMs?: number;
+  onProgress?: (ratio: number) => void;
+  signal?: AbortSignal;
+}): Promise<ApiResult<T>> {
+  const method = options.method ?? 'POST';
+  if (!isApiConfigured()) {
+    return {
+      ok: false,
+      status: 0,
+      error: {
+        message:
+          'API base URL is not configured. Set EXPO_PUBLIC_API_BASE_URL to your Laravel origin (without /api).',
+      },
+    };
+  }
+
+  const url = resolveUrl({ path: options.path, mode: 'v1' });
+  const headers: Record<string, string> = { Accept: 'application/json' };
+
+  if (options.auth !== false) {
+    try {
+      const token =
+        options.authRole === 'professional'
+          ? await getProfessionalAuthToken()
+          : await getAuthToken();
+      if (token) headers.Authorization = `Bearer ${token}`;
+    } catch {
+      return { ok: false, status: 0, error: { message: 'Could not read your saved session. Try again.' } };
+    }
+  }
+
+  return new Promise((resolve) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url);
+    Object.entries(headers).forEach(([key, value]) => xhr.setRequestHeader(key, value));
+    xhr.timeout = options.timeoutMs ?? MULTIPART_TIMEOUT_MS;
+    xhr.responseType = 'text';
+
+    xhr.upload.onprogress = (event) => {
+      if (!options.onProgress || !event.lengthComputable || event.total <= 0) return;
+      options.onProgress(Math.min(1, event.loaded / event.total));
+    };
+
+    const finish = (result: ApiResult<T>) => {
+      options.signal?.removeEventListener('abort', onAbort);
+      resolve(result);
+    };
+
+    const onAbort = () => xhr.abort();
+    if (options.signal) {
+      if (options.signal.aborted) {
+        finish({ ok: false, status: 0, error: { message: 'Request cancelled' } });
+        return;
+      }
+      options.signal.addEventListener('abort', onAbort);
+    }
+
+    xhr.onload = () => {
+      const status = xhr.status;
+      let payload: unknown = null;
+      try {
+        payload = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+      } catch {
+        finish({
+          ok: false,
+          status,
+          error: { message: `The YuktiOne server returned a non-JSON response (HTTP ${status}).` },
+        });
+        return;
+      }
+      if (status < 200 || status >= 300) {
+        const error =
+          payload && typeof payload === 'object'
+            ? (payload as ApiErrorBody)
+            : { message: `Request failed (HTTP ${status}).` };
+        finish({ ok: false, status, error });
+        return;
+      }
+      finish({ ok: true, status, data: payload as T });
+    };
+    xhr.onerror = () => {
+      finish({
+        ok: false,
+        status: 0,
+        error: { message: 'Could not connect to YuktiOne. Check your connection and try again.' },
+      });
+    };
+    xhr.ontimeout = () => {
+      finish({
+        ok: false,
+        status: 0,
+        error: { message: 'The YuktiOne server did not respond in time. Check your connection and try again.' },
+      });
+    };
+    xhr.onabort = () => {
+      finish({ ok: false, status: 0, error: { message: 'Request cancelled' } });
+    };
+
+    xhr.send(options.form);
+  });
+}
+
 export const apiClient = {
   get: <T>(path: string, auth = true, mode: ApiRequestMode = 'v1') =>
     apiRequest<T>({ method: 'GET', path, auth, mode }),

@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -7,6 +7,10 @@ import { AuthShell, FormInput, PrimaryButton } from '@/components/brand';
 import { isApiConfigured } from '@/constants/config';
 import { FRONTEND_ONLY } from '@/constants/frontendOnly';
 import { AuthNotice, AuthSteps, AuthSwitch } from '@/features/auth/AuthParts';
+import { RoleSelector } from '@/features/auth/RoleSelector';
+import type { AuthRole } from '@/features/auth/types';
+import { ProfessionalTermsModal } from '@/features/professional/auth/ProfessionalTermsModal';
+import { professionalRouteForStatus } from '@/features/professional/session';
 import { startOtpVerificationFlow } from '@/features/auth/otp/startOtpVerificationFlow';
 import { leaveAuthAfterSignIn, skipSignIn, wantsReturn } from '@/features/auth/postAuthRoute';
 import {
@@ -22,6 +26,7 @@ import {
   saveCustomerLead,
   sendRegistrationOtp,
 } from '@/services/api/auth';
+import { loginProfessional } from '@/services/api/professionalAuth';
 import { brand, customerFonts } from '@/theme';
 
 const NO_API = 'The app is not connected to the YuktiOne server yet. Please try again later.';
@@ -39,13 +44,23 @@ type Notice = {
 };
 
 export function SignInScreen() {
+  const params = useLocalSearchParams<{ role?: string }>();
+  const [role, setRole] = useState<AuthRole>(params.role === 'professional' ? 'professional' : 'customer');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [emailError, setEmailError] = useState<string>();
   const [passwordError, setPasswordError] = useState<string>();
+  const [termsError, setTermsError] = useState<string>();
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [termsRead, setTermsRead] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
   const [notice, setNotice] = useState<Notice>();
   const [busy, setBusy] = useState(false);
   const loginRequestInFlight = useRef(false);
+
+  useEffect(() => {
+    if (params.role === 'professional') setRole('professional');
+  }, [params.role]);
 
   const attempt = async (forceLogin: boolean) => {
     if (loginRequestInFlight.current) return;
@@ -84,6 +99,50 @@ export function SignInScreen() {
     }
   };
 
+  const attemptProfessional = async (forceLogin: boolean) => {
+    if (loginRequestInFlight.current) return;
+    loginRequestInFlight.current = true;
+    setBusy(true);
+    setNotice(undefined);
+    try {
+      const outcome = await loginProfessional({
+        email: email.trim().toLowerCase(),
+        password,
+        forceLogin,
+        termsAccepted: acceptedTerms,
+      });
+
+      if (outcome.kind === 'success') {
+        if (!outcome.data.professional.active) {
+          setNotice({
+            tone: 'error',
+            message: 'Your account has been deactivated. Please contact support for assistance.',
+          });
+          return;
+        }
+        router.replace(professionalRouteForStatus(outcome.data.application_status, true));
+        return;
+      }
+
+      if (outcome.kind === 'confirm_logout') {
+        setNotice({
+          tone: 'info',
+          message: outcome.message,
+          action: { label: 'Log out other devices and continue', onPress: () => void attemptProfessional(true) },
+          cancelAction: { label: 'Cancel', onPress: () => setNotice(undefined) },
+        });
+        return;
+      }
+
+      setNotice({ tone: 'error', message: outcome.message });
+    } catch {
+      setNotice({ tone: 'error', message: 'Something went wrong while signing in. Please try again.' });
+    } finally {
+      loginRequestInFlight.current = false;
+      setBusy(false);
+    }
+  };
+
   const submit = () => {
     if (busy) return;
     const identity = validateAuthIdentifier(email);
@@ -100,7 +159,20 @@ export function SignInScreen() {
       setPasswordError('Password must be at least 6 characters.');
       ok = false;
     }
+    if (role === 'professional' && !acceptedTerms) {
+      setTermsError('You must read and accept the Terms and Conditions to continue.');
+      ok = false;
+    }
     if (!ok) return;
+
+    if (role === 'professional') {
+      if (!isApiConfigured()) {
+        setNotice({ tone: 'error', message: NO_API });
+        return;
+      }
+      void attemptProfessional(false);
+      return;
+    }
 
     if (FRONTEND_ONLY) {
       customerActions.signIn(email.trim().toLowerCase());
@@ -117,19 +189,41 @@ export function SignInScreen() {
   return (
     <AuthShell
       onBack={wantsReturn() ? goBackToAuth : undefined}
-      badge="Customer account"
+      badge={role === 'professional' ? 'Professional account' : 'Customer account'}
       title="Welcome back"
-      lead="Sign in to continue to your YuktiOne account"
+      lead={
+        role === 'professional'
+          ? 'Sign in to continue to your professional practice'
+          : 'Sign in to continue to your YuktiOne account'
+      }
       footer={
         <View style={styles.footerStack}>
-          <AuthSwitch prompt="New to YuktiOne?" action="Create an account" onPress={() => router.push('/auth/sign-up')} />
-          <Pressable accessibilityRole="button" onPress={skipSignIn} hitSlop={8} style={styles.guest}>
-            <Text style={styles.guestText}>Continue as guest</Text>
-            <Ionicons name="arrow-forward" size={14} color={brand.grey} />
-          </Pressable>
+          {role === 'professional' ? (
+            <AuthSwitch
+              prompt="New professional?"
+              action="Apply to join"
+              onPress={() => router.push('/professional/join')}
+            />
+          ) : (
+            <>
+              <AuthSwitch prompt="New to YuktiOne?" action="Create an account" onPress={() => router.push('/auth/sign-up')} />
+              <Pressable accessibilityRole="button" onPress={skipSignIn} hitSlop={8} style={styles.guest}>
+                <Text style={styles.guestText}>Continue as guest</Text>
+                <Ionicons name="arrow-forward" size={14} color={brand.grey} />
+              </Pressable>
+            </>
+          )}
         </View>
       }
     >
+      <RoleSelector
+        value={role}
+        onChange={(next) => {
+          setRole(next);
+          setNotice(undefined);
+          setTermsError(undefined);
+        }}
+      />
       <FormInput
         label="Email address"
         icon="mail-outline"
@@ -169,12 +263,45 @@ export function SignInScreen() {
 
       <Pressable
         style={styles.forgotWrap}
-        onPress={() => router.push('/auth/forgot-password')}
+        onPress={() =>
+          router.push(role === 'professional' ? '/professional/forgot-password' : '/auth/forgot-password')
+        }
         hitSlop={8}
         accessibilityRole="link"
       >
         <Text style={styles.forgot}>Forgot password?</Text>
       </Pressable>
+
+      {role === 'professional' ? (
+        <View style={styles.termsWrap}>
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: acceptedTerms, disabled: !termsRead }}
+            onPress={() => {
+              if (!termsRead) {
+                setTermsOpen(true);
+                return;
+              }
+              setAcceptedTerms((value) => !value);
+              setTermsError(undefined);
+            }}
+            style={styles.terms}
+            hitSlop={6}
+          >
+            <View style={[styles.checkbox, acceptedTerms && styles.checkboxOn, termsError && styles.checkboxError]}>
+              {acceptedTerms ? <Ionicons name="checkmark" size={14} color={brand.white} /> : null}
+            </View>
+            <Text style={styles.termsText}>
+              I accept the{' '}
+              <Text style={styles.termsLink} onPress={() => setTermsOpen(true)}>
+                Terms and Conditions
+              </Text>
+            </Text>
+          </Pressable>
+          <Text style={styles.busyHint}>Please read the complete terms and conditions to enable the checkbox.</Text>
+          {termsError ? <Text style={styles.termsError}>{termsError}</Text> : null}
+        </View>
+      ) : null}
 
       {notice ? (
         <AuthNotice
@@ -186,6 +313,16 @@ export function SignInScreen() {
       ) : null}
 
       <PrimaryButton label="Sign in" icon="arrow-forward" iconPosition="end" onPress={submit} loading={busy} />
+      <ProfessionalTermsModal
+        visible={termsOpen}
+        onClose={() => setTermsOpen(false)}
+        onAgree={() => {
+          setTermsRead(true);
+          setAcceptedTerms(true);
+          setTermsError(undefined);
+          setTermsOpen(false);
+        }}
+      />
     </AuthShell>
   );
 }

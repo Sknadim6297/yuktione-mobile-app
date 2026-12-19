@@ -123,7 +123,7 @@ export function profileCompletion(user: ApiUser): number {
     profile?.zip_code,
     profile?.profile_image,
   ];
-  const filled = fields.reduce((count, value) => count + (isProfileFieldComplete(value) ? 1 : 0), 0);
+  const filled = fields.reduce<number>((count, value) => count + (isProfileFieldComplete(value) ? 1 : 0), 0);
   return Math.min(100, Math.max(0, Math.round((filled / PROFILE_COMPLETION_FIELD_COUNT) * 100)));
 }
 

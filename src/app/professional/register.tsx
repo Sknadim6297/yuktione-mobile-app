@@ -55,7 +55,7 @@ export default function ProfessionalRegisterScreen() {
       lead="Enter your email and we'll send a verification code"
       onBack={() => (router.canGoBack() ? router.back() : router.replace('/professional/join'))}
       footer={
-        <Pressable onPress={() => router.push('/professional/login')} style={styles.linkWrap}>
+        <Pressable onPress={() => router.push('/auth?role=professional')} style={styles.linkWrap}>
           <Text style={styles.link}>Already registered? Sign in</Text>
         </Pressable>
       }
@@ -63,7 +63,7 @@ export default function ProfessionalRegisterScreen() {
       <InfoBanner
         tone="info"
         title="Same review process as the website"
-        message="Applications stay pending until an admin approves. Document uploads are required before submission."
+        message="Complete the same fields and document uploads as the website. Applications stay pending until an admin approves."
       />
       <FormInput
         label="Email"

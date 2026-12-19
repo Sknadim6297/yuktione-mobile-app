@@ -1,6 +1,6 @@
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as Linking from 'expo-linking';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -63,6 +63,16 @@ export default function RootLayout() {
       if (!url) return;
       const code = extractReferralCodeFromUrl(url);
       if (code) void setPendingReferralCode(code);
+      if (/professional\/reset-password/i.test(url)) {
+        const parsed = Linking.parse(url);
+        router.push({
+          pathname: '/professional/reset-password',
+          params: {
+            token: String(parsed.queryParams?.token ?? ''),
+            email: String(parsed.queryParams?.email ?? ''),
+          },
+        });
+      }
     };
     void Linking.getInitialURL().then(capture);
     const sub = Linking.addEventListener('url', ({ url }) => capture(url));

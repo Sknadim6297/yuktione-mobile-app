@@ -7,12 +7,13 @@ import { InfoBanner } from '@/components/common/InfoBanner';
 import { StepProgress } from '@/components/common/StepProgress';
 import { Button, Screen } from '@/components/ui';
 import { SETUP_STEPS } from '@/features/professional/constants';
+import { goBackProfessional } from '@/features/professional/dashboard/goBack';
 import { useSetupForm } from '@/features/professional/setup/SetupFormContext';
 import {
   fieldErrorsFromZod,
   professionalSetupSchema,
 } from '@/features/professional/setup/schema';
-import { openWebsitePath } from '@/services/website/openWebsite';
+import { submitProfessionalRegistration } from '@/services/api/professionalRegistration';
 import { brand, customerFonts, spacing } from '@/theme';
 
 function Row({ label, value }: { label: string; value: string }) {
@@ -24,16 +25,15 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-/**
- * Review step. ID proof + qualification documents are required by the website API.
- * Until native document pickers are wired into this form, submission opens the website
- * with the verified email so the applicant can finish uploads there. Auto-approve never happens.
- */
 export default function SetupReviewScreen() {
-  const { values } = useSetupForm();
+  const { values, reset } = useSetupForm();
   const [errors, setErrors] = useState<string[]>([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const onSubmit = () => {
+  const onSubmit = async () => {
+    if (submitting) return;
     const parsed = professionalSetupSchema.safeParse(values);
     if (!parsed.success) {
       setErrors(Object.values(fieldErrorsFromZod(parsed.error)));
@@ -41,44 +41,74 @@ export default function SetupReviewScreen() {
     }
 
     setErrors([]);
-    void openWebsitePath('professionalRegister', {
-      title: 'Upload documents to finish',
-      message:
-        'Your details are ready. YuktiOne still requires ID proof and qualification documents before an application can be submitted for admin review. Finish document upload on the website — the app will not auto-approve.',
-    });
+    setSubmitError(null);
+    setSubmitting(true);
+    setProgress(0);
+    try {
+      const result = await submitProfessionalRegistration(values, setProgress);
+      if (!result.ok) {
+        const first = result.error.errors ? Object.values(result.error.errors)[0]?.[0] : undefined;
+        setSubmitError(first ?? result.error.message ?? 'Could not submit your application.');
+        return;
+      }
+      reset();
+      router.replace('/professional/status/pending');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <Screen scroll contentStyle={styles.content}>
-      <AppHeader title="Professional setup" />
-      <StepProgress steps={[...SETUP_STEPS]} currentIndex={4} />
-
-      <InfoBanner
-        tone="warning"
-        title="Documents required before submission"
-        message="Native multipart registration is live on the API. This screen still opens the website for ID proof and qualification uploads until mobile file pickers are attached to the draft."
-      />
+      <AppHeader title="Professional registration" onBack={() => goBackProfessional('/professional/setup/experience')} />
+      <StepProgress steps={[...SETUP_STEPS]} currentIndex={3} />
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Review your details</Text>
         <Row label="Name" value={`${values.first_name} ${values.last_name}`.trim()} />
         <Row label="Email" value={values.email} />
         <Row label="Phone" value={values.phone} />
+        <Row label="Professional type" value={values.consultation_service_name || values.display_title} />
+        <Row label="Display title" value={values.display_title} />
         <Row label="City" value={values.address} />
         <Row label="Education" value={values.education} />
         <Row label="Additional education" value={values.education2} />
         <Row label="Experience" value={values.experience} />
-        <Row label="Service" value={values.specialization} />
-        <Row label="Comments" value={values.comments} />
+        <Row label="Qualification document" value={values.qualification_document?.fileName ?? ''} />
+        <Row label="Identity proof" value={values.id_proof_document?.fileName ?? ''} />
+        <Row label="Profile photo" value={values.profile_photo?.fileName ?? 'Not added'} />
+        <Row label="Gallery" value={values.gallery.length ? `${values.gallery.length} image(s)` : 'Not added'} />
+        {values.has_gst ? (
+          <>
+            <Row label="GST number" value={values.gst_number} />
+            <Row label="GST state" value={values.state_name} />
+            <Row label="GST certificate" value={values.gst_certificate?.fileName ?? ''} />
+          </>
+        ) : null}
       </View>
 
       {errors.length > 0 ? (
         <InfoBanner tone="error" title="Please fix missing fields" message={errors.join(' ')} />
       ) : null}
+      {submitError ? (
+        <InfoBanner tone="error" title="Could not submit application" message={submitError} />
+      ) : null}
+      {submitting ? (
+        <InfoBanner
+          tone="info"
+          title="Submitting your application"
+          message={`Uploading documents… ${Math.round(progress * 100)}%`}
+        />
+      ) : null}
 
       <View style={styles.actions}>
-        <Button title="Back" variant="ghost" onPress={() => router.back()} />
-        <Button title="Finish on website" onPress={onSubmit} />
+        <Button title="Back" variant="ghost" onPress={() => router.back()} disabled={submitting} />
+        <Button
+          title={submitting ? 'Submitting…' : 'Submit application'}
+          onPress={() => void onSubmit()}
+          loading={submitting}
+          disabled={submitting}
+        />
       </View>
     </Screen>
   );
@@ -116,8 +146,6 @@ const styles = StyleSheet.create({
     color: brand.ink,
   },
   actions: {
-    flexDirection: 'row',
     gap: spacing.md,
-    justifyContent: 'space-between',
   },
 });

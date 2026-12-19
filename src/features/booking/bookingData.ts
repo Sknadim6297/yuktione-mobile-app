@@ -7,11 +7,11 @@ import type { ApiSessionRate } from '@/services/api/catalog';
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-export function useExpertAvailability(id: string | number) {
+export function useExpertAvailability(id: string | number, enabled = true) {
   return useQuery({
     queryKey: ['v1', 'experts', 'availability', String(id)],
     queryFn: () => fetchExpertAvailability(id),
-    enabled: EXPERTS_LIVE && /^\d+$/.test(String(id)),
+    enabled: enabled && EXPERTS_LIVE && /^\d+$/.test(String(id)),
     staleTime: 30_000,
   });
 }

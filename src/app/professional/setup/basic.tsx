@@ -4,16 +4,16 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppHeader } from '@/components/common/AppHeader';
 import { InfoBanner } from '@/components/common/InfoBanner';
-import { OptionChips } from '@/components/common/OptionChips';
 import { StepProgress } from '@/components/common/StepProgress';
 import { Button, Input, Screen } from '@/components/ui';
-import { CITY_OPTIONS, SETUP_STEPS } from '@/features/professional/constants';
+import { SETUP_STEPS } from '@/features/professional/constants';
+import { goBackProfessional } from '@/features/professional/dashboard/goBack';
 import { useSetupForm } from '@/features/professional/setup/SetupFormContext';
 import {
   basicDetailsSchema,
   fieldErrorsFromZod,
 } from '@/features/professional/setup/schema';
-import { takeVerifiedProfessionalEmail } from '@/features/professional/setup/verifiedEmailStore';
+import { peekVerifiedProfessionalEmail } from '@/features/professional/setup/verifiedEmailStore';
 import { spacing } from '@/theme';
 
 export default function SetupBasicScreen() {
@@ -21,7 +21,7 @@ export default function SetupBasicScreen() {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    const email = takeVerifiedProfessionalEmail();
+    const email = peekVerifiedProfessionalEmail();
     if (email) setEmailFromOtpFlow(email);
   }, [setEmailFromOtpFlow]);
 
@@ -37,14 +37,14 @@ export default function SetupBasicScreen() {
 
   return (
     <Screen scroll keyboardAware contentStyle={styles.content}>
-      <AppHeader title="Professional setup" />
+      <AppHeader title="Professional registration" onBack={() => goBackProfessional('/professional/join')} />
       <StepProgress steps={[...SETUP_STEPS]} currentIndex={0} />
 
       {!emailReadyForSetup ? (
         <InfoBanner
           tone="warning"
           title="Start from email verification"
-          message="Email should come from the OTP flow. You can still fill fields for UI review."
+          message="Verify your email with the one-time code before submitting an application."
         />
       ) : null}
 
@@ -104,13 +104,6 @@ export default function SetupBasicScreen() {
           }
           error={errors.password_confirmation}
           secureTextEntry
-        />
-        <OptionChips
-          label="Location (city)"
-          options={CITY_OPTIONS.map((city) => ({ label: city, value: city }))}
-          value={values.address || undefined}
-          onChange={(address) => updateValues({ address })}
-          error={errors.address}
         />
       </View>
 

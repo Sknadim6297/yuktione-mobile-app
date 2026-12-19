@@ -1,10 +1,11 @@
-import { type ReactNode } from 'react';
+import { type ReactElement, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
   View,
+  type RefreshControlProps,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
@@ -20,6 +21,7 @@ export type ScreenProps = {
   edges?: ('top' | 'right' | 'bottom' | 'left')[];
   style?: StyleProp<ViewStyle>;
   contentStyle?: StyleProp<ViewStyle>;
+  refreshControl?: ReactElement<RefreshControlProps>;
 };
 
 export function Screen({
@@ -30,6 +32,7 @@ export function Screen({
   edges = ['top', 'left', 'right'],
   style,
   contentStyle,
+  refreshControl,
 }: ScreenProps) {
   const body = (
     <View style={[styles.content, padded && styles.padded, contentStyle]}>
@@ -43,6 +46,7 @@ export function Screen({
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       showsVerticalScrollIndicator={false}
+      refreshControl={refreshControl}
     >
       {body}
     </ScrollView>

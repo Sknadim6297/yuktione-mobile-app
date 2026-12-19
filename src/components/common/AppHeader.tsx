@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { professionalBackFallback } from '@/features/professional/dashboard/goBack';
 import { brand, customerFonts } from '@/theme';
 
 export type AppHeaderProps = {
@@ -20,6 +21,7 @@ export function AppHeader({
   onBack,
   rightSlot,
 }: AppHeaderProps) {
+  const pathname = usePathname();
   const handleBack = () => {
     if (onBack) {
       onBack();
@@ -27,6 +29,10 @@ export function AppHeader({
     }
     if (router.canGoBack()) {
       router.back();
+      return;
+    }
+    if (pathname.startsWith('/professional')) {
+      router.replace(professionalBackFallback(pathname));
       return;
     }
     router.replace('/');
